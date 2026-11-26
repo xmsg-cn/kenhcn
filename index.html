@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#1B2A41">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="XMSG CN">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -20,7 +20,7 @@
           --vien:#DCD8D2; --chu:#1E2230; --mo:#6B6F7A; --nen:#ECE8E3; --o:#F4F1EC; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:"Times New Roman", Times, serif; font-size:17px; color:var(--chu); background:var(--nen); }
-  header { background:#FBFAF8; position:sticky; top:0; z-index:10; border-bottom:1px solid #e3ded7; }
+  header { background:#FBFAF8; position:sticky; top:0; z-index:10; border-bottom:1px solid #e3ded7; padding-top:env(safe-area-inset-top); }
   .dau { display:flex; align-items:center; gap:10px; padding:9px 12px; }
   .logo { width:46px; height:46px; border-radius:12px; background:var(--nau); color:#fff; font-weight:bold; display:flex; align-items:center; justify-content:center; font-size:13px; letter-spacing:.5px; box-shadow:0 3px 8px rgba(166,94,20,.3); }
   .dau .tt { flex:1; line-height:1.1; font-size:16px; }
@@ -100,7 +100,7 @@
   .anh div { position:relative; }
   .anh img { width:84px; height:84px; object-fit:cover; border-radius:10px; border:1px solid var(--vien); }
   .anh span { position:absolute; top:-6px; right:-6px; background:var(--do); color:#fff; border-radius:50%; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; cursor:pointer; }
-  .thanh-duoi { position:fixed; left:0; right:0; bottom:0; z-index:15; padding:8px 12px 12px; }
+  .thanh-duoi { position:fixed; left:0; right:0; bottom:0; z-index:15; padding:8px 12px calc(12px + env(safe-area-inset-bottom)); }
   .thanh-duoi .trong { max-width:680px; margin:0 auto; background:#fff; border-radius:22px; padding:8px; display:flex; gap:8px; box-shadow:0 -2px 16px rgba(0,0,0,.12); }
   .thanh-duoi button { border:0; border-radius:16px; font-weight:bold; font-size:15px; padding:10px 6px; }
   .thanh-duoi .nho { flex:0 0 26%; background:#F2EFEA; color:var(--chu); }
