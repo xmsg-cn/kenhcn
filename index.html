@@ -242,6 +242,25 @@
   .hop-dong { margin-top:8px; background:#fff; border:1.5px solid var(--do); border-radius:12px; padding:10px; }
   .hop-dong .nut2 { display:flex; gap:8px; margin-top:8px; }
   .hop-dong .nut2 button { flex:1; font-family:inherit; font-size:15px; padding:9px; border-radius:10px; border:0; }
+
+  /* ---- Đối tác & cơ quan ---- */
+  fieldset.doitac { background:#F1F8F6; border-left:5px solid #00796B; }
+  fieldset.doitac legend { color:#00796B; }
+  .dt-sl { display:flex; gap:8px; margin-top:8px; align-items:center; }
+  .dt-sl select { flex:1.4; min-width:0; } .dt-sl input { flex:1; min-width:0; } .dt-sl button { flex:0 0 40px; height:44px; border:0; border-radius:10px; background:#eee; font-size:18px; }
+  .nhan-dt { display:inline-block; background:#00796B; color:#fff; border-radius:8px; padding:1px 8px; font-size:12.5px; font-weight:bold; margin-left:6px; }
+
+  /* ---- Chọn loại báo cáo ---- */
+  #lopChon { position:fixed; inset:0; z-index:55; background:rgba(26,34,54,.92); display:flex; align-items:center; justify-content:center; padding:20px; padding-top:calc(20px + env(safe-area-inset-top)); }
+  #lopChon .hop { width:100%; max-width:440px; }
+  #lopChon h2 { color:#fff; text-align:center; margin:0 0 6px; font-size:22px; }
+  #lopChon p { color:#C9CCD6; text-align:center; margin:0 0 18px; font-size:14.5px; }
+  .nut-nhom { display:block; width:100%; text-align:left; border:0; border-radius:20px; padding:20px 20px 18px; margin-bottom:14px; font-family:inherit; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.25); }
+  .nut-nhom b { display:block; font-size:22px; margin-bottom:4px; } .nut-nhom span { font-size:14px; opacity:.92; }
+  .nut-nhom.da { background:#D7232E; color:#fff; } .nut-nhom.dt { background:#00796B; color:#fff; }
+  .thanh-nhom { display:flex; align-items:center; gap:10px; border-radius:14px; padding:10px 14px; margin:0 0 14px; color:#fff; font-weight:bold; }
+  .thanh-nhom.da { background:#D7232E; } .thanh-nhom.dt { background:#00796B; }
+  .thanh-nhom span { flex:1; } .thanh-nhom button { font-family:inherit; font-size:13.5px; border:1.5px solid #fff; background:transparent; color:#fff; border-radius:14px; padding:5px 12px; }
 </style>
 </head>
 <body>
@@ -281,6 +300,7 @@
 
   <!-- FORM -->
   <section id="mhForm" class="an">
+    <div class="thanh-nhom da" id="thanhNhom"><span id="tenNhom">Dự án / Trạm trộn</span><button type="button" onclick="moChonNhom()">Đổi loại báo cáo</button></div>
     <div class="thanh-nghi" id="thanhNghi">
       <div class="dong"><b id="nghiTieuDe">Hôm nay đi làm?</b><button type="button" id="btnMoNghi" onclick="moNghi()">🌴 Báo nghỉ</button></div>
       <div class="nho2" id="nghiMoTa">Nghỉ phép, nghỉ không lương, nghỉ ốm, nghỉ bù: báo ngay đầu ngày để không bị tính thiếu chỉ tiêu.</div>
@@ -322,10 +342,10 @@
       <input id="fTim" autocomplete="off" placeholder="Gõ vài chữ tên trạm / dự án…" oninput="timNhanh()">
       <div class="tim-kq" id="timKQ"></div>
       <div class="hang">
-        <div><label>Loại điểm viếng thăm <span class="bb">*</span></label><select id="fLoai" onchange="veDsKH()"></select></div>
-        <div><label>Tình trạng hiện tại</label><select id="fTinhTrang"></select></div>
+        <div><label id="nhanLoai">Loại điểm viếng thăm <span class="bb">*</span></label><select id="fLoai" onchange="veDsKH(); cheDoDoiTac()"></select></div>
+        <div id="oTinhTrang"><label>Tình trạng hiện tại</label><select id="fTinhTrang"></select></div>
       </div>
-      <label>Tên dự án / khách hàng <span class="bb">*</span></label>
+      <label id="nhanTenKH">Tên dự án / khách hàng <span class="bb">*</span></label>
       <select id="fKHChon" onchange="chonKH()"><option value="">Chọn tỉnh và loại điểm trước</option></select>
       <div id="khungMoi" class="an">
         <label>Tên điểm khai thác mới <span class="bb">*</span></label>
@@ -346,7 +366,33 @@
       </div>
     </fieldset>
 
-    <fieldset class="sg">
+    <fieldset class="doitac an" id="fsDoiTac">
+      <legend>Thông tin gặp đối tác</legend>
+      <p class="mota">Nhà phân phối, sở ban ngành, đơn vị thí nghiệm, tư vấn, ban QLDA, chủ đầu tư, người môi giới: <b>mỗi nơi 1 điểm</b>, không nhân ×2, chỉ ghi vị trí – không báo lệch.</p>
+      <label>Địa điểm gặp</label>
+      <input id="dDiaDiem" placeholder="VD: Quán cà phê …, văn phòng NPP, trụ sở Sở Xây dựng…" oninput="luuNhapHoan()">
+      <label>Mục đích gặp</label>
+      <textarea id="dMucDich" oninput="luuNhapHoan()"></textarea>
+      <label>Kết quả gặp</label>
+      <textarea id="dKetQua" oninput="luuNhapHoan()"></textarea>
+      <div id="khungSLNPP" class="an">
+        <label>Sản lượng lũy kế tháng đến hiện tại theo thương hiệu (tấn)</label>
+        <div class="mota" style="margin:0">Chỉ ghi thương hiệu, không cần chủng loại PC/PCB.</div>
+        <div id="dsSLNPP"></div>
+        <button type="button" style="margin-top:8px;width:100%;padding:10px;border-radius:12px;border:1.5px dashed #00796B;background:#fff;color:#00796B;font-weight:bold" onclick="themSLNPP()">+ Thêm thương hiệu</button>
+        <div class="goiy" id="tongSLNPP" style="font-size:15px;color:var(--chu)"></div>
+      </div>
+      <label>Đề xuất của đối tác</label>
+      <textarea id="dDeXuat" oninput="luuNhapHoan()" placeholder="Gõ tự do"></textarea>
+      <label>Ý kiến của đối tác</label>
+      <textarea id="dYKien" oninput="luuNhapHoan()"></textarea>
+      <div class="hang">
+        <div><label>Ngày hẹn gặp lại</label><input id="dNgayHen" type="date" oninput="$('fNgayHen').value=this.value; luuNhapHoan()"></div>
+        <div></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="sg" id="fsSG">
       <legend>Nguồn cung và sản lượng xi măng Sông Gianh</legend>
       <p class="mota">Mỗi dòng là một tổ hợp <b>thương hiệu × chủng loại × nguồn mua</b>. Nếu cùng một loại mua từ hai nguồn, hãy tạo hai dòng riêng.</p>
       <button type="button" class="btn-them" onclick="themSP('SG')">+ Thêm chủng loại Sông Gianh</button>
@@ -354,7 +400,7 @@
       <div class="o-tong" id="tongSG"></div>
     </fieldset>
 
-    <fieldset class="dt">
+    <fieldset class="dt" id="fsDT">
       <legend>Nguồn mua và sản lượng xi măng đối thủ</legend>
       <p class="mota">Mỗi dòng là một tổ hợp <b>thương hiệu × chủng loại × nguồn mua</b>. Nếu cùng một loại mua từ hai nguồn, hãy tạo hai dòng riêng.</p>
       <button type="button" class="btn-them" id="btnThemDT" onclick="themSP('DT')">+ Thêm sản phẩm đối thủ</button>
@@ -363,7 +409,7 @@
       <div class="o-tong" id="tongDT"></div>
     </fieldset>
 
-    <fieldset>
+    <fieldset id="fsDG">
       <legend>Đánh giá &amp; theo dõi</legend>
       <label>Phản hồi khách hàng</label>
       <textarea id="fPhanHoi"></textarea>
@@ -386,7 +432,7 @@
     </fieldset>
 
     <!-- KẾ HOẠCH 3 THÁNG -->
-    <fieldset class="kh3">
+    <fieldset class="kh3" id="fsKH3">
       <label class="toggle">
         <input type="checkbox" id="fKH3" onchange="veKH3()"><span class="sw"></span>
         <div><b>Đưa trạm/dự án này vào kế hoạch 3 tháng</b><span class="nho">Tạo hoặc cập nhật một hồ sơ duy nhất; không tính thêm lượt KPI.</span></div>
@@ -712,6 +758,63 @@
       goi('taiLai', S.token).then(capNhat).catch(function () {});
     }).catch(baoLoi);
   }
+  /* ===== Đối tác & cơ quan ===== */
+  var DS_DOI_TAC = ['Nhà phân phối', 'Sở ban ngành', 'Đơn vị thí nghiệm', 'Đơn vị tư vấn', 'Ban quản lý dự án', 'Chủ đầu tư', 'Người môi giới / giới thiệu'];
+  function laDoiTac(l) { return DS_DOI_TAC.indexOf(l || $('fLoai').value) >= 0; }
+  function cheDoDoiTac() {
+    var dt = S.nhom === 'DT' || laDoiTac(), npp = $('fLoai').value === 'Nhà phân phối';
+    ['fsSG', 'fsDT', 'fsDG', 'fsKH3'].forEach(function (id) { var e = $(id); if (e) e.classList.toggle('an', dt); });
+    $('fsDoiTac').classList.toggle('an', !dt);
+    $('khungSLNPP').classList.toggle('an', !npp);
+    $('oTinhTrang').classList.toggle('an', dt);
+    $('nhanTenKH').innerHTML = dt ? 'Tên đối tác <span class="bb">*</span>' : 'Tên dự án / khách hàng <span class="bb">*</span>';
+    if (npp && !$('dsSLNPP').children.length) { themSLNPP('Sông Gianh'); }
+  }
+  function dsThuongHieu() { var dm = (S.dl && S.dl.danhMuc) || {}; return (dm.thuongHieuSG || ['Sông Gianh']).concat(dm.thuongHieuDT || []); }
+  function themSLNPP(th, sl) {
+    var div = document.createElement('div'); div.className = 'dt-sl';
+    div.innerHTML = '<select onchange="tongSLNPP();luuNhapHoan()"><option value="">Chọn thương hiệu</option>' + dsThuongHieu().map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '<option value="__khac">Khác (nhập)</option></select>' +
+      '<input type="number" inputmode="decimal" placeholder="tấn" oninput="tongSLNPP();luuNhapHoan()"><button type="button" onclick="this.parentNode.remove();tongSLNPP();luuNhapHoan()">✕</button>';
+    $('dsSLNPP').appendChild(div);
+    var s = div.querySelector('select');
+    if (th) { if (!datChon(s, th)) { var o = document.createElement('option'); o.textContent = th; s.insertBefore(o, s.lastChild); s.value = th; } }
+    s.addEventListener('change', function () { if (s.value === '__khac') { var t = prompt('Tên thương hiệu khác:'); if (t) { var o = document.createElement('option'); o.textContent = t.trim(); s.insertBefore(o, s.lastChild); s.value = t.trim(); } else s.value = ''; } });
+    if (sl) div.querySelector('input').value = sl;
+    tongSLNPP();
+  }
+  function laySLNPP() {
+    return [].map.call(document.querySelectorAll('#dsSLNPP .dt-sl'), function (d) { return { th: d.querySelector('select').value, sl: Number(d.querySelector('input').value) || 0 }; })
+      .filter(function (x) { return x.th && x.th !== '__khac'; });
+  }
+  function tongSLNPP() {
+    var ds = laySLNPP(), dm = (S.dl && S.dl.danhMuc) || {}, sgL = dm.thuongHieuSG || ['Sông Gianh'];
+    var sg = ds.filter(function (x) { return sgL.indexOf(x.th) >= 0; }).reduce(function (s, x) { return s + x.sl; }, 0);
+    var tong = ds.reduce(function (s, x) { return s + x.sl; }, 0);
+    $('tongSLNPP').innerHTML = tong ? 'Tổng <b>' + soVN(tong) + ' tấn</b> · Sông Gianh <b>' + soVN(sg) + '</b> (' + Math.round(sg / tong * 100) + '%) · đối thủ <b>' + soVN(tong - sg) + '</b>' : '';
+  }
+  function layDoiTac() {
+    return { diaDiem: $('dDiaDiem').value, mucDich: $('dMucDich').value, ketQua: $('dKetQua').value, deXuat: $('dDeXuat').value, yKien: $('dYKien').value, sl: laySLNPP() };
+  }
+  function datDoiTac(x) {
+    x = x || {}; $('dDiaDiem').value = x.diaDiem || ''; $('dMucDich').value = x.mucDich || ''; $('dKetQua').value = x.ketQua || '';
+    $('dDeXuat').value = x.deXuat || ''; $('dYKien').value = x.yKien || ''; $('dsSLNPP').innerHTML = '';
+    (x.sl || []).forEach(function (r) { themSLNPP(r.th, r.sl); }); tongSLNPP();
+  }
+  /* ===== Chọn loại báo cáo: Dự án / Trạm trộn hoặc Đối tác ===== */
+  function moChonNhom() { $('lopChon').classList.remove('an'); }
+  function chonNhom(n) {
+    S.nhom = n; luu('bc_nhom', n);
+    $('lopChon').classList.add('an');
+    var dm = S.dl.danhMuc, cu = $('fLoai').value;
+    var ds = n === 'DT' ? DS_DOI_TAC : dm.loai.filter(function (x) { return DS_DOI_TAC.indexOf(x) < 0; });
+    $('fLoai').innerHTML = dsOption(ds, n === 'DT' ? 'Chọn loại đối tác' : 'Chọn loại điểm');
+    if (ds.indexOf(cu) >= 0) $('fLoai').value = cu; else { $('fLoai').value = ''; S.maKH = ''; }
+    $('thanhNhom').className = 'thanh-nhom ' + (n === 'DT' ? 'dt' : 'da');
+    $('tenNhom').textContent = n === 'DT' ? '🤝 Báo cáo gặp đối tác' : '🏗 Báo cáo Dự án / Trạm trộn';
+    $('nhanLoai').innerHTML = (n === 'DT' ? 'Loại đối tác' : 'Loại điểm viếng thăm') + ' <span class="bb">*</span>';
+    var h1 = document.querySelector('.gioithieu h1'); if (h1) h1.textContent = n === 'DT' ? 'BÁO CÁO: GẶP ĐỐI TÁC' : 'BÁO CÁO: DỰ ÁN · TRẠM TRỘN · NHÀ MÁY';
+    veDsKH(); cheDoDoiTac(); window.scrollTo(0, 0);
+  }
   function chuanHoa(s) { return String(s || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim(); }
   function hien(id) {
     ['mhDangNhap', 'mhForm'].forEach(function (x) { $(x).classList.toggle('an', x !== id); });
@@ -789,7 +892,7 @@
     }).catch(baoLoi).then(function () { $('btnDN').disabled = false; $('btnDN').textContent = 'Vào báo cáo'; });
   }
 
-  function dangXuat() { dongCuaToi(); S.token = null; luu('bc_token', ''); S.daKhoiTao = false; hien('mhDangNhap'); window.scrollTo(0, 0); }
+  function dangXuat() { dongCuaToi(); S.nhom = null; $('lopChon').classList.add('an'); S.token = null; luu('bc_token', ''); S.daKhoiTao = false; hien('mhDangNhap'); window.scrollTo(0, 0); }
 
   function vaoForm(dl) {
     S.dl = dl;
@@ -811,6 +914,7 @@
     }
     capNhat(dl);
     hien('mhForm');
+    if (S.nhom) chonNhom(S.nhom); else moChonNhom();
   }
 
   /* ---------- Báo nghỉ ---------- */
@@ -907,13 +1011,13 @@
     var hn = (S.dl && S.dl.homNayNgay) || homNayKey();
     $('fNgay').value = hn; $('fNgay').max = hn;
     $('fGioBD').value = ''; $('fGioKT').value = ''; S.gioTay = false; S.xacNhanMoi = false;
-    O_TEXT.forEach(function (id) { $(id).value = ''; }); datDeXuat([]);
+    O_TEXT.forEach(function (id) { $(id).value = ''; }); datDeXuat([]); datDoiTac({}); $('dNgayHen').value = '';
     O_CHON.forEach(function (id) { $(id).value = ''; });
     if (S.dl && S.dl.dsTinh && S.dl.dsTinh.length === 1) $('fTinh').value = S.dl.dsTinh[0];
     $('kTyLe1').value = 100; veNguon2(); S.nguonTuChon = false;
     $('fKH3').checked = false; $('kThangBD').value = hn.slice(0, 7); S.viecSua = false;
     S.maKH = ''; $('khGoiY').textContent = ''; $('khGoiY').className = 'goiy'; $('timKQ').innerHTML = '';
-    veDsKH();
+    veDsKH(); cheDoDoiTac();
     $('dsSG').innerHTML = ''; $('dsDT').innerHTML = '';
     themSP('SG', { th: 'Sông Gianh', ht: 'Xi măng rời' });
     capNhatTong();
@@ -936,15 +1040,17 @@
     if (!tinh || !loai) {
       sel.innerHTML = '<option value="">' + (!tinh ? 'Chọn tỉnh trước' : 'Chọn loại điểm trước') + '</option>';
     } else {
-      var ds = S.dl.khachHang.filter(function (k) { return k.tinh === tinh && k.loai === loai; });
+      var ds = S.dl.khachHang.filter(function (k) { return k.loai === loai && (k.tinh === tinh || laDoiTac(loai)); });
       var nhom = { A: [], B: [], C: [] };
       ds.forEach(function (k) { (nhom[k.hang] || nhom.C).push(k); });
-      sel.innerHTML = '<option value="">Chọn tên (' + ds.length + ' điểm)</option>' +
+      if (laDoiTac(loai)) sel.innerHTML = '<option value="">Chọn tên (' + ds.length + ' đối tác)</option>' + ds.slice().sort(function (a, b) { return a.ten.localeCompare(b.ten, 'vi'); })
+        .map(function (k) { return '<option value="' + esc(k.ma) + '">' + esc(k.ten) + (k.tinh ? ' · ' + esc(k.tinh) : '') + '</option>'; }).join('') + '<option value="' + MOI + '">➕ Khác / mới – nhập tên</option>';
+      else sel.innerHTML = '<option value="">Chọn tên (' + ds.length + ' điểm)</option>' +
         ['A', 'B', 'C'].map(function (h) {
           return nhom[h].length ? '<optgroup label="Hạng ' + h + '">' + nhom[h].map(function (k) {
             return '<option value="' + esc(k.ma) + '">' + esc(nhanKH(k)) + (k.tt === 'Không hoạt động' ? ' (không hoạt động)' : '') + '</option>';
           }).join('') + '</optgroup>' : '';
-        }).join('') + '<option value="' + MOI + '">➕ Khai thác mới – nhập tên</option>';
+        }).join('') + '<option value="' + MOI + '">' + (laDoiTac(loai) ? '➕ Khác / mới – nhập tên' : '➕ Khai thác mới – nhập tên') + '</option>';
     }
     if (cu && !datChon(sel, cu)) sel.value = '';
     chonKH();
@@ -1019,7 +1125,10 @@
     $('khungMoi').classList.toggle('an', !moi);
     var k = moi ? null : khTheoMa(v);
     S.maKH = k ? k.ma : '';
-    if (k) {
+    if (k && laDoiTac(k.loai)) {
+      $('khGoiY').innerHTML = '<span class="nhan-dt">Đối tác</span> ' + esc(k.lanCuoi ? 'lần gặp gần nhất ' + ngayVN(k.lanCuoi) : 'chưa gặp lần nào') + ' · 1 điểm, không báo lệch vị trí' + nutDong(k);
+      $('khGoiY').className = 'goiy';
+    } else if (k) {
       $('khGoiY').innerHTML = tagHang(k.hang) + esc([k.gc && ('Sông Gianh ' + (k.gc === 'Giữ' ? 'đang giữ (≥50%)' : 'đang bị chiếm (<50%)')),
         k.lanCuoi ? 'lần thăm gần nhất ' + ngayVN(k.lanCuoi) : 'chưa từng viếng thăm', k.lat ? 'có tọa độ chuẩn' : 'chưa có tọa độ chuẩn – GPS lần này sẽ được lưu'].filter(Boolean).join(' · ')) + nutDong(k);
       $('khGoiY').className = 'goiy';
@@ -1043,7 +1152,7 @@
   }
   function kiemTraViTri() {
     var k = khTheoMa(S.maKH), o = $('vtKQ');
-    if (!k || !k.lat || !S.gps) { o.innerHTML = ''; return; }
+    if (!k || !k.lat || !S.gps || laDoiTac(k.loai)) { o.innerHTML = ''; return; }
     var d = kc(S.gps.lat, S.gps.lng, k.lat, k.lng);
     var duAn = ['Dự án công nghiệp', 'Công trình hạ tầng'].indexOf(k.loai) >= 0;
     var ng = duAn ? S.dl.nguongLech.duAn : S.dl.nguongLech.tram;
@@ -1236,7 +1345,7 @@
       viTri: $('fViTri').value, nguoi: $('fNguoi').value, chucVu: $('fChucVu').value,
       spSG: laySP('SG'), spDT: laySP('DT'),
       phanHoi: $('fPhanHoi').value, tiemNang: $('fTiemNang').value, ngayHen: $('fNgayHen').value,
-      ketQua: '', viecTiep: '', khac: '', deXuat: layDeXuat(), kh3: $('fKH3').checked, k3: layK3(),
+      ketQua: '', viecTiep: '', khac: '', deXuat: laDoiTac() ? [] : layDeXuat(), kh3: laDoiTac() ? false : $('fKH3').checked, k3: layK3(), doiTac: laDoiTac() ? layDoiTac() : null,
       lat: S.gps ? S.gps.lat : '', lng: S.gps ? S.gps.lng : ''
     };
   }
@@ -1250,12 +1359,13 @@
     var s = doc(khoaNhap()); if (!s) return false;
     try { var d = JSON.parse(s); } catch (e) { return false; }
     if (!d || !(d.kh || d.chon)) return false;
+    S.nhom = DS_DOI_TAC.indexOf(d.loai) >= 0 ? 'DT' : 'DA';
     $('fNgay').max = S.dl.homNayNgay;
     ['ngay:fNgay', 'gioBD:fGioBD', 'gioKT:fGioKT', 'khMoi:fKHMoi', 'viTri:fViTri', 'nguoi:fNguoi', 'chucVu:fChucVu', 'phanHoi:fPhanHoi',
       'ngayHen:fNgayHen', 'ketQua:fKetQua', 'viecTiep:fViecTiep', 'khac:fKhac'].forEach(function (p) {
       var a = p.split(':'); $(a[1]).value = d[a[0]] || '';
     });
-    datChon($('fTinh'), d.tinh); datChon($('fLoai'), d.loai); datChon($('fTinhTrang'), d.tinhTrang); datChon($('fTiemNang'), d.tiemNang); datDeXuat(d.deXuat);
+    datChon($('fTinh'), d.tinh); datChon($('fLoai'), d.loai); datChon($('fTinhTrang'), d.tinhTrang); datChon($('fTiemNang'), d.tiemNang); datDeXuat(d.deXuat); datDoiTac(d.doiTac); cheDoDoiTac();
     veDsKH(d.chon || '');
     var k = d.k3 || {};
     $('kThangBD').value = k.thangBD || homNayKey().slice(0, 7);
@@ -1349,6 +1459,7 @@
   }
   function xemThe() {
     var t = duLieuThe(), d = t.d, tr = function (x) { return x ? esc(x) : '—'; };
+    if (laDoiTac(d.loai)) return xemTheDT(t, d, tr);
     var o = function (nhan, gt, cls) { return '<div class="tbc-o ' + (cls || '') + '"><small>' + nhan + '</small>' + tr(gt) + '</div>'; };
     var oSo = function (so, nhan, cls) { return '<div class="tbc-o ' + (cls || '') + '"><div class="so ' + (cls ? 'do' : '') + '">' + so + '</div><small>' + nhan + '</small></div>'; };
     $('theBC').innerHTML =
@@ -1365,6 +1476,26 @@
       '<div class="tbc-muc"><span>03</span>KẾT QUẢ &amp; THEO DÕI</div>' +
       '<div class="tbc-luoi">' + o('PHẢN HỒI KHÁCH HÀNG', d.phanHoi) + o('ĐỀ XUẤT CỦA KHÁCH HÀNG', moTaDeXuat(d.deXuat)) + o('MỨC ĐỘ TIỀM NĂNG', d.tiemNang) +
       o('NGÀY THEO DÕI LẠI', d.ngayHen ? ngayVN(d.ngayHen) : '') + '</div>' +
+      '<div class="tbc-ch"><span>SCG · SÔNG GIANH · ADAMAX</span><span>BÁO CÁO NỘI BỘ CN</span></div>';
+    $('khungThe').classList.remove('an');
+    cuonDen('khungThe');
+  }
+
+  function moTaSLNPP(ds) { return (ds || []).map(function (x) { return x.th + ' ' + soVN(x.sl) + ' t'; }).join(' · '); }
+  function xemTheDT(t, d, tr) {
+    var o = function (nhan, gt, cls) { return '<div class="tbc-o ' + (cls || '') + '"><small>' + nhan + '</small>' + tr(gt) + '</div>'; };
+    var x = d.doiTac || {}, npp = d.loai === 'Nhà phân phối';
+    $('theBC').innerHTML =
+      '<div class="tbc-dau"><div class="tbc-logo" style="font-size:13px">XMSG</div><div class="g"><small>XMSG · ĐỐI TÁC</small><div>BÁO CÁO GẶP ĐỐI TÁC</div></div>' +
+      '<div class="ng"><b>' + ngayVN(d.ngay) + '</b><br><span>' + esc(t.gio) + '</span></div></div>' +
+      '<div class="tbc-toi" style="background:#00574F"><small>' + esc(d.loai.toUpperCase()) + '</small><div class="ten">' + (d.kh ? esc(d.kh) : 'Chưa nhập tên đối tác') + '</div><div class="vt">' + (x.diaDiem ? esc(x.diaDiem) : (d.viTri ? esc(d.viTri) : 'Chưa nhập địa điểm')) + '</div></div>' +
+      '<div class="tbc-3"><div><small>NHÂN VIÊN · TỈNH</small><b>' + esc(S.dl.ten) + ' · ' + tr(d.tinh) + '</b></div><div><small>LOẠI ĐỐI TÁC</small><b>' + tr(d.loai) +
+      '</b></div><div><small>NGƯỜI GẶP</small><b>' + tr([d.nguoi, d.chucVu].filter(Boolean).join(' · ')) + '</b></div></div>' +
+      '<div class="tbc-muc"><span>01</span>NỘI DUNG GẶP</div>' +
+      '<div class="tbc-luoi">' + o('MỤC ĐÍCH GẶP', x.mucDich) + o('KẾT QUẢ GẶP', x.ketQua, 'doi') + '</div>' +
+      (npp ? '<div class="tbc-muc"><span>02</span>SẢN LƯỢNG LŨY KẾ THÁNG THEO THƯƠNG HIỆU</div><div class="tbc-luoi">' + o('THƯƠNG HIỆU · TẤN', moTaSLNPP(x.sl), 'doi') + '</div>' : '') +
+      '<div class="tbc-muc"><span>' + (npp ? '03' : '02') + '</span>Ý KIẾN &amp; ĐỀ XUẤT</div>' +
+      '<div class="tbc-luoi">' + o('Ý KIẾN CỦA ĐỐI TÁC', x.yKien) + o('ĐỀ XUẤT CỦA ĐỐI TÁC', x.deXuat) + o('HẸN GẶP LẠI', d.ngayHen ? ngayVN(d.ngayHen) : '') + '</div>' +
       '<div class="tbc-ch"><span>SCG · SÔNG GIANH · ADAMAX</span><span>BÁO CÁO NỘI BỘ CN</span></div>';
     $('khungThe').classList.remove('an');
     cuonDen('khungThe');
@@ -1392,7 +1523,14 @@
     var hang2 = [oChu('THƯƠNG HIỆU KHÁC · ' + t.dt.length + ' SẢN PHẨM', t.dtNgan || 'Chưa nhập sản phẩm', '#F4F1EC'),
                  oChu('SẢN LƯỢNG & TỶ TRỌNG', 'Sông Gianh ' + soVN(t.slSG) + ' tấn · Khác ' + soVN(t.slDT) + ' tấn' + (t.tyTrong != null ? ' · Tỷ trọng SG ' + String(t.tyTrong).replace('.', ',') + '%' : ''), '#FFF0F1')];
     var hang4 = [oChu('PHẢN HỒI KHÁCH HÀNG', d.phanHoi, '#F4F1EC', 4), oChu('ĐỀ XUẤT CỦA KHÁCH HÀNG', moTaDeXuat(d.deXuat), '#FFF0F1', 4)];
-    var hang5 = [oChu('MỨC ĐỘ TIỀM NĂNG', d.tiemNang, '#F4F1EC', 4), oChu('THEO DÕI LẠI', d.ngayHen ? ngayVN(d.ngayHen) : '', '#F4F1EC', 4)];
+    var DTm = laDoiTac(d.loai), xd = d.doiTac || {};
+    if (DTm) {
+      hang1 = [oChu('LOẠI ĐỐI TÁC · ĐỊA ĐIỂM', [d.loai, xd.diaDiem].filter(Boolean).join(' · '), '#E6F2EF'), oChu('MỤC ĐÍCH GẶP', xd.mucDich, '#F4F1EC', 4)];
+      hang2 = [oChu('KẾT QUẢ GẶP', xd.ketQua, '#FFF0F1', 4), oChu('SẢN LƯỢNG THEO THƯƠNG HIỆU', d.loai === 'Nhà phân phối' ? (moTaSLNPP(xd.sl) || '—') : 'Không áp dụng', '#F4F1EC', 4)];
+      hang4 = [oChu('Ý KIẾN CỦA ĐỐI TÁC', xd.yKien, '#F4F1EC', 4), oChu('ĐỀ XUẤT CỦA ĐỐI TÁC', xd.deXuat, '#FFF0F1', 4)];
+    }
+    var hang5 = DTm ? [oChu('NGƯỜI GẶP', [d.nguoi, d.chucVu].filter(Boolean).join(' · '), '#F4F1EC', 4), oChu('HẸN GẶP LẠI', d.ngayHen ? ngayVN(d.ngayHen) : '', '#F4F1EC', 4)]
+      : [oChu('MỨC ĐỘ TIỀM NĂNG', d.tiemNang, '#F4F1EC', 4), oChu('THEO DÕI LẠI', d.ngayHen ? ngayVN(d.ngayHen) : '', '#F4F1EC', 4)];
     var cao = function (h) { return Math.max(h[0].h, h[1].h); };
     var tenL = boc(d.kh || 'Chưa nhập tên điểm viếng thăm', 'bold 50px ' + F, W - 2 * P - 90, 2);
     var hopToi = 150 + tenL.length * 58;
@@ -1409,9 +1547,9 @@
     x.fillStyle = '#6B6F7A'; x.font = '26px ' + F; x.fillText(t.gio.replace('–', ' – '), W - P, 152); x.textAlign = 'left';
     var y = 218;
     rr(P, y, W - 2 * P, hopToi, 28, '#1A2236');
-    x.fillStyle = '#F08A92'; x.font = 'bold 24px ' + F; x.fillText('XI MĂNG CÔNG NGHIỆP', P + 46, y + 56);
+    x.fillStyle = '#F08A92'; x.font = 'bold 24px ' + F; x.fillText(DTm ? 'ĐỐI TÁC · ' + d.loai.toUpperCase() : 'XI MĂNG CÔNG NGHIỆP', P + 46, y + 56);
     x.fillStyle = '#fff'; x.font = 'bold 50px ' + F; tenL.forEach(function (l, i) { x.fillText(l, P + 46, y + 116 + i * 58); });
-    x.fillStyle = '#C9CCD6'; x.font = '26px ' + F; x.fillText(boc(d.viTri || 'Chưa nhập vị trí', '26px ' + F, W - 2 * P - 92, 1)[0], P + 46, y + hopToi - 36);
+    x.fillStyle = '#C9CCD6'; x.font = '26px ' + F; x.fillText(boc((DTm && xd.diaDiem) || d.viTri || 'Chưa nhập vị trí', '26px ' + F, W - 2 * P - 92, 1)[0], P + 46, y + hopToi - 36);
     y += hopToi + 30;
     function nhanGT(X, nhan, gt) { x.fillStyle = '#6B6F7A'; x.font = 'bold 22px ' + F; x.fillText(nhan, X, y + 28); x.fillStyle = '#1E2230'; x.font = 'bold 30px ' + F; x.fillText(boc(gt, 'bold 30px ' + F, CW - 30, 1)[0], X, y + 72); }
     nhanGT(P + 26, 'NHÂN VIÊN · TỈNH', S.dl.ten + ' · ' + (d.tinh || '—'));
@@ -1427,19 +1565,21 @@
       });
       y += hh + G;
     }
-    muc('01', 'NGUỒN CUNG & SẢN LƯỢNG'); hangO(hang1); hangO(hang2); y += 20;
-    muc('02', 'SẢN LƯỢNG & TIỀM NĂNG');
+    muc('01', DTm ? 'NỘI DUNG GẶP ĐỐI TÁC' : 'NGUỒN CUNG & SẢN LƯỢNG'); hangO(hang1); hangO(hang2); y += 20;
+    muc('02', DTm ? 'TỔNG SẢN LƯỢNG NPP (TẤN)' : 'SẢN LƯỢNG & TIỀM NĂNG');
     var w3 = (W - 2 * P - 2 * G) / 3;
-    [[soVN(t.slSG + t.slDT), 'Tiêu thụ (tấn/tháng)', '#FFF0F1', '#D7232E'], [t.nc ? soVN(t.nc) : '—', 'Nhu cầu còn lại (tấn)', '#F4F1EC', '#1E2230'],
-     [d.tiemNang || '—', 'Mức độ tiềm năng', '#F4F1EC', '#1E2230']].forEach(function (o, i) {
+    var slN = (xd.sl || []), sgN = slN.filter(function (r) { return r.th === 'Sông Gianh' || r.th === 'Starmax' || r.th === 'Adamax'; }).reduce(function (s, r) { return s + r.sl; }, 0), tgN = slN.reduce(function (s, r) { return s + r.sl; }, 0);
+    (DTm ? [[tgN ? soVN(tgN) : '—', 'Tổng lũy kế tháng', '#FFF0F1', '#D7232E'], [tgN ? soVN(sgN) : '—', 'Sông Gianh', '#F4F1EC', '#1E2230'], [tgN ? Math.round(sgN / tgN * 100) + '%' : '—', 'Tỷ trọng SG', '#F4F1EC', '#1E2230']]
+     : [[soVN(t.slSG + t.slDT), 'Tiêu thụ (tấn/tháng)', '#FFF0F1', '#D7232E'], [t.nc ? soVN(t.nc) : '—', 'Nhu cầu còn lại (tấn)', '#F4F1EC', '#1E2230'],
+     [d.tiemNang || '—', 'Mức độ tiềm năng', '#F4F1EC', '#1E2230']]).forEach(function (o, i) {
       var X = P + i * (w3 + G); rr(X, y, w3, 150, 24, o[2]);
       x.fillStyle = o[3]; x.font = 'bold 44px ' + F; x.fillText(o[0], X + 28, y + 64);
       x.fillStyle = '#1E2230'; x.font = 'bold 24px ' + F; x.fillText(o[1], X + 28, y + 114);
     });
     y += 150 + 40;
-    muc('03', 'KẾT QUẢ & THEO DÕI'); hangO(hang4); hangO(hang5); y += 20;
-    x.fillStyle = '#6B6F7A'; x.font = 'bold 22px ' + F; x.fillText('NGUỒN & GIÁ SẢN PHẨM ĐẦU TIÊN', P + 26, y + 20);
-    x.fillStyle = '#1E2230'; x.font = 'bold 31px ' + F; x.fillText(boc(t.nguonGia || '—', 'bold 31px ' + F, W - 2 * P - 40, 1)[0], P + 26, y + 64);
+    muc('03', DTm ? 'Ý KIẾN & ĐỀ XUẤT' : 'KẾT QUẢ & THEO DÕI'); hangO(hang4); hangO(hang5); y += 20;
+    x.fillStyle = '#6B6F7A'; x.font = 'bold 22px ' + F; x.fillText(DTm ? 'ĐỊA ĐIỂM GẶP' : 'NGUỒN & GIÁ SẢN PHẨM ĐẦU TIÊN', P + 26, y + 20);
+    x.fillStyle = '#1E2230'; x.font = 'bold 31px ' + F; x.fillText(boc(DTm ? ((xd.diaDiem || d.viTri || '—')) : (t.nguonGia || '—'), 'bold 31px ' + F, W - 2 * P - 40, 1)[0], P + 26, y + 64);
     x.fillStyle = '#1A2236'; x.fillRect(0, H - 50, W, 50);
     x.fillStyle = '#fff'; x.font = 'bold 20px ' + F; x.fillText('SCG · SÔNG GIANH · ADAMAX', P, H - 18);
     x.textAlign = 'right'; x.fillText('BÁO CÁO NỘI BỘ CN', W - P, H - 18); x.textAlign = 'left';
@@ -1513,13 +1653,13 @@
 
     S.dangGui = true; $('btnGui').disabled = true;
     goi('guiBaoCao', S.token, d).then(function (kq) {
-      thongBao('Đã lưu báo cáo. Hôm nay ' + kq.soDiem + '/' + S.dl.kpi + ' điểm.' + (kq.moi ? ' Đã thêm điểm mới.' : '') +
+      thongBao((kq.doiTac ? 'Đã lưu báo cáo đối tác (sheet riêng). ' : 'Đã lưu báo cáo. ') + 'Hôm nay ' + kq.soDiem + '/' + S.dl.kpi + ' điểm.' + (kq.moi ? ' Đã thêm điểm mới.' : '') +
         (/^Lệch/.test(kq.canhBao) ? ' ⚠ ' + kq.canhBao + ' so tọa độ chuẩn.' : '') + (kq.canhBaoGio ? ' ⚠ ' + kq.canhBaoGio + '.' : ''), /^Lệch/.test(kq.canhBao) || !!kq.canhBaoGio);
       luu(khoaNhap(), '');
       return goi('taiLai', S.token).then(capNhat);
     }).then(function () {
       if (confirm('Đã lưu. Tạo ảnh gửi Zalo cho báo cáo này?')) taoAnh();
-      S.hsDaNap = null; xoaForm(); window.scrollTo(0, 0);
+      S.hsDaNap = null; xoaForm(); window.scrollTo(0, 0); S.nhom = null; moChonNhom();
     }).catch(baoLoi).then(function () {
       S.dangGui = false; $('btnGui').disabled = false;
     });
@@ -1540,6 +1680,15 @@ if ('serviceWorker' in navigator) window.addEventListener('load', function () { 
 <div id="lopCuaToi" class="an">
   <div class="ct-dau"><b>📊 Dashboard của tôi</b><button onclick="taiCuaToi()">⟳</button><button onclick="dongCuaToi()">✕ Đóng</button></div>
   <div id="ctNoiDung"></div>
+</div>
+
+<div id="lopChon" class="an">
+  <div class="hop">
+    <h2>Báo cáo viếng thăm</h2>
+    <p>Chọn loại báo cáo trước khi nhập liệu</p>
+    <button class="nut-nhom da" onclick="chonNhom('DA')"><b>🏗 Dự án / Trạm trộn</b><span>Trạm trộn bê tông, dự án công nghiệp, nhà máy, công trình hạ tầng</span></button>
+    <button class="nut-nhom dt" onclick="chonNhom('DT')"><b>🤝 Đối tác</b><span>Nhà phân phối, sở ban ngành, thí nghiệm, tư vấn, ban QLDA, chủ đầu tư, người môi giới – lưu sheet riêng</span></button>
+  </div>
 </div>
 </body>
 </html>
