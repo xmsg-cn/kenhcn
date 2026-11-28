@@ -253,6 +253,15 @@
   /* ---- Chọn loại báo cáo ---- */
   #lopChon { position:fixed; inset:0; z-index:55; background:rgba(26,34,54,.92); display:flex; align-items:center; justify-content:center; padding:20px; padding-top:calc(20px + env(safe-area-inset-top)); }
   #lopChon .hop { width:100%; max-width:440px; }
+  #lopDongY { position:fixed; inset:0; z-index:60; background:rgba(26,34,54,.92); display:flex; align-items:center; justify-content:center; padding:20px; }
+  #lopDongY.an { display:none; }
+  #lopDongY .hop { background:#fff; border-radius:18px; padding:20px; max-width:440px; width:100%; }
+  #lopDongY h2 { margin:0 0 10px; font-size:19px; color:#1B2A41; }
+  #lopDongY p { font-size:15px; line-height:1.5; color:#333; margin:0 0 10px; }
+  #lopDongY label.dy { display:flex; gap:10px; align-items:center; font-weight:600; margin:12px 0; font-size:16px; }
+  #lopDongY label.dy input { width:22px; height:22px; }
+  #lopDongY .nut2 { display:flex; gap:10px; } #lopDongY .nut2 button { flex:1; padding:12px; border-radius:12px; font-size:16px; border:1px solid #DADCE0; background:#fff; }
+  #lopDongY .nut2 button.chinh { background:#D7232E; color:#fff; border-color:#D7232E; } #lopDongY .nut2 button:disabled { opacity:.45; }
   #lopChon h2 { color:#fff; text-align:center; margin:0 0 6px; font-size:22px; }
   #lopChon p { color:#C9CCD6; text-align:center; margin:0 0 18px; font-size:14.5px; }
   .nut-nhom { display:block; width:100%; text-align:left; border:0; border-radius:20px; padding:20px 20px 18px; margin-bottom:14px; font-family:inherit; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.25); }
@@ -389,8 +398,9 @@
       <div class="goiy" id="gps"></div>
       <div id="vtKQ"></div>
       <div class="hang">
-        <div><label>Người tiếp cận</label><input id="fNguoi"></div>
-        <div><label>Chức vụ</label><input id="fChucVu"></div>
+        <div style="flex-basis:100%"><label>Chức vụ người gặp</label><input id="fNguoi" type="hidden"><select id="fChucVu" onchange="cvDoi('fChucVu')"><option value="">– Chọn chức vụ –</option><option>Chủ đầu tư / Giám đốc</option><option>Chỉ huy trưởng</option><option>Phụ trách vật tư / Thủ kho</option><option>Kỹ sư / Giám sát</option><option>Kế toán / Mua hàng</option><option>Chủ / Quản lý trạm trộn</option><option value="Khác">Khác (gõ chức vụ)</option></select>
+          <input id="fChucVuKhac" class="an" maxlength="60" placeholder="Gõ chức vụ – không ghi tên" style="margin-top:6px">
+          <div class="goiy">Chỉ ghi chức vụ – không ghi tên, không ghi số điện thoại.</div></div>
       </div>
     </fieldset>
 
@@ -404,7 +414,7 @@
       <label>Kết quả gặp</label>
       <textarea id="dKetQua" oninput="luuNhapHoan()"></textarea>
       <div id="khungSLNPP" class="an">
-        <label>Sản lượng lũy kế tháng đến hiện tại theo thương hiệu (tấn)</label>
+        <label>Sản lượng dự đoán bình quân tháng theo thương hiệu (tấn)</label>
         <div class="mota" style="margin:0">Chỉ ghi thương hiệu, không cần chủng loại PC/PCB.</div>
         <div id="dsSLNPP"></div>
         <button type="button" style="margin-top:8px;width:100%;padding:10px;border-radius:12px;border:1.5px dashed #00796B;background:#fff;color:#00796B;font-weight:bold" onclick="themSLNPP()">+ Thêm thương hiệu</button>
@@ -497,8 +507,8 @@
           </div>
           <div class="goiy" id="kGoiYNguon"></div>
           <div class="hang">
-            <div><label>Người quyết định</label><input id="kNguoiQD"></div>
-            <div><label>Số điện thoại liên hệ</label><input id="kSdtQD" type="tel" inputmode="tel" placeholder="Nhập số điện thoại"></div>
+            <div style="flex-basis:100%"><label>Chức danh người quyết định</label><input id="kSdtQD" type="hidden"><select id="kNguoiQD" onchange="cvDoi('kNguoiQD')"><option value="">– Chọn chức danh –</option><option>Chủ đầu tư / Giám đốc</option><option>Chỉ huy trưởng</option><option>Phụ trách vật tư / Thủ kho</option><option>Kỹ sư / Giám sát</option><option>Kế toán / Mua hàng</option><option>Chủ / Quản lý trạm trộn</option><option value="Khác">Khác (gõ chức vụ)</option></select>
+              <input id="kNguoiQDKhac" class="an" maxlength="60" placeholder="Gõ chức danh – không ghi tên" style="margin-top:6px"></div>
           </div>
         </fieldset>
 
@@ -528,7 +538,7 @@
       </div>
     </fieldset>
 
-    <fieldset>
+    <fieldset style="display:none"><!-- 28/11: bỏ chụp / tải ảnh lên hệ thống -->
       <legend>Hình ảnh viếng thăm</legend>
       <label class="vung-anh" for="fAnh"><b>Chụp ảnh hoặc chọn ảnh từ điện thoại</b>Ảnh tùy chọn · JPG, PNG, WEBP · tối đa 3 ảnh</label>
       <input id="fAnh" type="file" accept="image/*" multiple class="an">
@@ -640,12 +650,12 @@
     var demA = ds.filter(function (x) { return x.hang === 'A'; }).length;
     html += '<div class="ct-the"><h3>KHÁCH CẦN THĂM <small>hạng A, B quá ' + k.ngayCanhBao + ' ngày chưa thăm</small></h3>' +
       '<div class="ct-o3" style="margin:0 0 8px"><div><b style="color:#D7232E">' + k.canTham.length + '</b><span>cần thăm</span></div><div><b style="color:#D7232E">' + k.canTham.filter(function (x) { return x.hang === 'A'; }).length + '</b><span>trong đó hạng A</span></div><div><b style="color:#1e7e34">' + k.daTham20 + '</b><span>đã thăm ≤' + k.ngayCanhBao + ' ngày</span></div></div>' +
-      '<div class="ct-tab">' + [['tat', 'Tất cả (' + k.canTham.length + ')'], ['DMS', 'DMS (' + k.canTham.filter(function (x) { return x.nguon === 'DMS'; }).length + ')'], ['Khac', 'BCI & khác (' + k.canTham.filter(function (x) { return x.nguon !== 'DMS'; }).length + ')']].map(function (b) {
+      '<div class="ct-tab">' + [['tat', 'Tất cả (' + k.canTham.length + ')'], ['DMS', 'Danh sách CN (' + k.canTham.filter(function (x) { return x.nguon === 'DMS'; }).length + ')'], ['Khac', 'Internet & khác (' + k.canTham.filter(function (x) { return x.nguon !== 'DMS'; }).length + ')']].map(function (b) {
         return '<button class="' + (CT.tab === b[0] ? 'chon' : '') + '" onclick="CT.tab=\'' + b[0] + '\';CT.soHien=10;veCuaToi()">' + b[1] + '</button>'; }).join('') + '</div>';
     if (!ds.length) html += '<div class="ct-mo">👍 Không còn khách nào quá hạn.</div>';
     else {
       html += '<ul class="ct-ds">' + ds.slice(0, CT.soHien).map(function (x) {
-        return '<li><span class="ct-tag ' + esc(x.hang) + '">' + esc(x.hang) + '</span><span class="ten">' + esc(x.ten) + '<small>' + esc(x.tinh) + (x.nguon === 'DMS' ? ' · DMS' : ' · BCI/khác') + '</small></span><span class="ct-ngay" style="color:' + (x.soNgay == null ? '#D7232E' : '#A65E14') + '">' + (x.soNgay == null ? 'chưa thăm' : x.soNgay + ' ngày') + '</span></li>'; }).join('') + '</ul>';
+        return '<li><span class="ct-tag ' + esc(x.hang) + '">' + esc(x.hang) + '</span><span class="ten">' + esc(x.ten) + '<small>' + esc(x.tinh) + (x.nguon === 'DMS' ? ' · Danh sách CN' : ' · Internet/khác') + '</small></span><span class="ct-ngay" style="color:' + (x.soNgay == null ? '#D7232E' : '#A65E14') + '">' + (x.soNgay == null ? 'chưa thăm' : x.soNgay + ' ngày') + '</span></li>'; }).join('') + '</ul>';
       if (ds.length > CT.soHien) html += '<button class="ct-them" onclick="CT.soHien+=50;veCuaToi()">Xem thêm ' + Math.min(50, ds.length - CT.soHien) + ' khách (còn ' + (ds.length - CT.soHien) + ')</button>';
     }
     html += '</div>';
@@ -666,7 +676,7 @@
             '<div id="ctp' + i + '" class="an ct2">' + x.ds.map(function (d) { return (d.nhom === 'Sông Gianh' ? '<b style="color:#D7232E">' : '<b>') + esc(d.th) + '</b> ' + esc(d.cl) + ': ' + ctSo(d.sl) + ' t'; }).join(' · ') + '</div></div>'; }).join('');
     }
     if (tp.length > 8 && !CT.tpHet) html += '<button class="ct-them" onclick="CT.tpHet=true;veCuaToi()">Xem tất cả ' + tp.length + ' khách</button>';
-    html += '<div class="ct-mo" style="margin-top:8px">Sản lượng bình quân tháng do anh nhập khi báo cáo; khách thăm nhiều lần lấy lần gần nhất.</div></div>';
+    html += '<div class="ct-mo" style="margin-top:8px">Sản lượng dự đoán bình quân tháng do anh nhập khi báo cáo (không phải lịch sử mua hàng); khách thăm nhiều lần lấy lần gần nhất.</div></div>';
     // 5. Giá thị trường tháng – tỉnh anh phụ trách
     html += '<div class="ct-the"><h3>GIÁ THỊ TRƯỜNG THÁNG <small>nghìn đ/tấn · tỉnh anh phụ trách</small></h3>';
     if (!k.gia || !k.gia.length) html += '<div class="ct-mo">Chưa có giá nào được ghi nhận trong tháng tại ' + esc((k.tinhs || []).join(', ')) + '.</div>';
@@ -717,7 +727,7 @@
     // 5b. Chỉ tiêu chiết khấu NPP – chương trình ở các tỉnh anh phụ trách
     var cks = k.chiTieuNPP || [];
     if (cks.length) html += '<div class="ct-the"><h3>CHỈ TIÊU CHIẾT KHẤU NPP <small>tỉnh anh phụ trách · để báo nhà phân phối</small></h3>' + cks.map(function (c) { return ckThe(c, false); }).join('') +
-      '<div class="ct-mo" style="margin-top:4px">Đơn giá theo văn bản, chưa VAT, tính từ tấn thứ nhất. Chỉ tính sản lượng ở tỉnh anh phụ trách.</div></div>';
+      '<div class="ct-mo" style="margin-top:4px">Chỉ hiện ngưỡng sản lượng các mốc. Chỉ tính sản lượng ở tỉnh anh phụ trách.</div></div>';
     // 5c. Dự án & nhà phân phối
     NPP.ds = k.duAn || []; NPP.dsNPP = k.dsNPP || []; NPP.laNV = true; NPP.tenNV = k.ten; NPP.token = function () { return S.token; };
     html += '<div class="ct-the"><h3>DỰ ÁN &amp; NHÀ PHÂN PHỐI <small>' + NPP.ds.length + ' dự án anh phụ trách</small></h3>' +
@@ -828,6 +838,11 @@
     d.push(['Dự án', t.ten || x.ten]);
     d.push(['Địa điểm', [t.diaChi, t.tinh || x.tinh].filter(String).join(', ')]);
     d.push(['Loại công trình', t.loaiCT || x.loaiCT]);
+    if (t.chuDauTu) d.push(['Chủ đầu tư', t.chuDauTu]);
+    if (t.nhaThau) d.push(['Nhà thầu', t.nhaThau]);
+    if (t.giaiDoan) d.push(['Giai đoạn', t.giaiDoan]);
+    if (t.giaTri || t.xmUoc) d.push(['Quy mô', [t.giaTri ? nppSo(Math.round(t.giaTri)) + ' tỷ đồng' : '', t.xmUoc ? 'xi măng rời ước tính ' + nppSo(Math.round(t.xmUoc * 1000)) + ' tấn' : ''].filter(String).join(' · ')]);
+    if (t.thoiGian) d.push(['Thời gian thi công', t.thoiGian.replace(/(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})/g, function (m, th, y) { return ('0' + (['January','February','March','April','May','June','July','August','September','October','November','December'].indexOf(th) + 1)).slice(-2) + '/' + y; })]);
     if (t.tinhTrang) d.push(['Tình trạng', t.tinhTrang]);
     if (t.nhuCau) d.push(['Nhu cầu xi măng', nppSo(t.nhuCau) + ' tấn/tháng']);
     if (t.conLai) d.push(['Nhu cầu còn lại', nppSo(t.conLai) + ' tấn']);
@@ -909,7 +924,7 @@
   function ckKy(c) { return c.ky === 'nam' ? 'năm ' + c.kyMa : c.ky === 'quy' ? 'quý ' + c.kyMa.slice(-1) + '/' + c.kyMa.slice(0, 4) : 'tháng ' + c.kyMa.slice(5) + '/' + c.kyMa.slice(0, 4); }
   function ckMoc(b) { var v = b[0]; return v % 1 ? '> ' + nppSo(Math.floor(v)) : v ? '≥ ' + nppSo(v) : '< ' ; }
   function ckThe(c, choNhap) {
-    var h = '<div class="ck-the"><div class="ck-dau"><b>' + nppEsc(c.npp.join(' + ')) + '</b><small>' + nppEsc(c.tb) + ' · ' + ckKy(c) + '</small></div>' +
+    var h = '<div class="ck-the"><div class="ck-dau"><b>' + nppEsc(c.npp.join(' + ')) + '</b><small>' + (choNhap ? nppEsc(c.tb) + ' · ' : '') + ckKy(c) + '</small></div>' +
       '<small>' + nppEsc(c.ten) + (c.mot ? ' · chỉ tính phần tỉnh anh phụ trách' : '') + '</small>';
     if (c.quota) {
       h += '<div class="ck-thieu">Quota <b style="color:#1B2A41">' + nppSo(c.quota) + ' tấn/tháng</b>' + (c.lk == null ? '' : ' · đã dùng <b style="color:#1B2A41">' + nppSo(c.lk) + '</b> · còn ' +
@@ -918,16 +933,16 @@
       h += '<div class="ck-bac">' + c.bac.map(function (b, i) {
         var moc = b[0] === 0 ? (c.bac[1] ? '< ' + nppSo(c.bac[1][0] % 1 ? Math.floor(c.bac[1][0]) : c.bac[1][0]) : 'từ tấn 1') : ckMoc(b);
         return '<div class="' + (c.muc != null && i <= c.muc ? 'dat' : '') + (c.mucDuBao === i && c.muc !== i ? ' db' : '') + '">' + moc + ' t<br><b>' + nppEsc(b[1]) + '</b></div>'; }).join('') + '</div>';
-      if (c.lk == null) h += '<div class="ck-thieu" style="color:#5F6368">' + (c.nguon === 'TRAM' ? 'Chưa có số sản lượng trạm kỳ này' + (choNhap ? '' : ' – quản lý cập nhật') : 'Chưa có số Power BI') + '</div>';
+      if (c.lk == null) h += '<div class="ck-thieu" style="color:#5F6368">' + 'Chưa có số liệu kỳ này' + '</div>';
       else {
-        h += '<div class="ck-thieu">Lũy kế ' + ckKy(c) + ': <b style="color:#1B2A41">' + nppSo(c.lk) + ' tấn</b> · dự báo cuối kỳ ' + nppSo(c.duBao) + ' t</div>';
-        h += '<div class="ck-thieu">' + (c.tiep ? 'Còn thiếu <b>' + nppSo(c.thieu) + ' tấn</b> để đạt mức ' + (c.tiep.lon ? '> ' : '≥ ') + nppSo(c.tiep.lon ? c.tiep.moc : c.tiep.nguong) + ' t (' + nppEsc(c.tiep.ck) + ')' +
-          (c.canNgay ? ' · cần <b>' + nppSo(c.canNgay) + ' t/ngày</b> trong ' + c.conNgay + ' ngày còn lại' : '') : '<b class="ok">✓ Đã đạt mức cao nhất</b>') + '</div>';
+        h += '<div class="ck-thieu">Lũy kế ' + ckKy(c) + ': <b style="color:#1B2A41">' + nppSo(c.lk) + ' tấn</b> · dự kiến cuối kỳ ' + nppSo(c.duBao) + ' t</div>';
+        h += '<div class="ck-thieu">' + (c.tiep ? 'Còn thiếu <b>' + nppSo(c.thieu) + ' tấn</b> để đạt ' + nppEsc(c.tiep.ck) + ' (' + (c.tiep.lon ? '> ' : '≥ ') + nppSo(c.tiep.lon ? c.tiep.moc : c.tiep.nguong) + ' t)' +
+          (c.canNgay ? ' · dự kiến cần <b>' + nppSo(c.canNgay) + ' t/ngày</b> trong ' + c.conNgay + ' ngày còn lại' : '') : '<b class="ok">✓ Đã đạt mức cao nhất</b>') + '</div>';
       }
     }
-    if (c.lk != null) h += '<small>Số liệu: ' + nppEsc(c.nguonSo) + ' đến hết ' + nppEsc(String(c.den).split('-').reverse().join('/')) + '</small>';
-    if (c.ghiChu) h += '<br><small style="color:#B06000">' + nppEsc(c.ghiChu) + '</small>';
-    if (choNhap && c.nguon === 'TRAM') h += '<div style="margin-top:6px"><button class="npp-nut" onclick="ckNhap(\'' + c.id + '\',' + (c.lk == null ? '\'\'' : c.lk) + ',\'' + nppEsc(c.npp.join(' + ') + ' – ' + c.ten).replace(/'/g, '') + '\')">Cập nhật sản lượng trạm</button></div>';
+    if (c.lk != null) h += '<small>' + (choNhap ? 'Nguồn: ' + nppEsc(c.nguonSo) + ' · ' : '') + 'Số liệu tạm tính đến hết ' + nppEsc(String(c.den).split('-').reverse().join('/')) + ', có thể chênh với số chốt. Chỉ dùng tham khảo.</small>';
+    if (c.ghiChu && choNhap) h += '<br><small style="color:#B06000">' + nppEsc(c.ghiChu) + '</small>';
+    if (choNhap && c.nguon === 'TRAM') h += '<div style="margin-top:6px"><button class="npp-nut" onclick="ckNhap(\'' + c.id + '\',' + (c.lk == null ? '\'\'' : c.lk) + ',\'' + nppEsc(c.npp.join(' + ') + ' – ' + c.ten).replace(/'/g, '') + '\')">Cập nhật sản lượng</button></div>';
     return h + '</div>';
   }
   /* ===== Đề xuất của khách hàng ===== */
@@ -1139,6 +1154,7 @@
     capNhat(dl);
     hien('mhForm');
     if (S.nhom) chonNhom(S.nhom); else moChonNhom();
+    if (!dl.dongY) moDongY();
   }
 
   /* ---------- Báo nghỉ ---------- */
@@ -1227,7 +1243,7 @@
     xoaForm(); window.scrollTo(0, 0);
   }
 
-  var O_TEXT = ['fKHMoi', 'fTim', 'fViTri', 'fNguoi', 'fChucVu', 'fPhanHoi', 'fKetQua', 'fViecTiep', 'fNgayHen', 'fKhac',
+  var O_TEXT = ['fKHMoi', 'fTim', 'fViTri', 'fNguoi', 'fChucVu', 'fChucVuKhac', 'kNguoiQDKhac', 'fPhanHoi', 'fKetQua', 'fViecTiep', 'fNgayHen', 'fKhac',
     'kSPDX', 'kNgayKC', 'kNgayKT', 'kNguoiQD', 'kSdtQD', 'kSL1', 'kSL2', 'kSL3', 'kViec', 'kHan', 'kHoTro', 'kGhiChu'];
   var O_CHON = ['fLoai', 'fTinhTrang', 'fTiemNang', 'fTinh', 'kTrangThai', 'kKhaNang', 'kNguon1', 'kNguon2'];
 
@@ -1237,6 +1253,7 @@
     $('fGioBD').value = ''; $('fGioKT').value = ''; S.gioTay = false; S.xacNhanMoi = false;
     O_TEXT.forEach(function (id) { $(id).value = ''; }); datDeXuat([]); datDoiTac({}); $('dNgayHen').value = '';
     O_CHON.forEach(function (id) { $(id).value = ''; });
+    cvDoi('fChucVu'); cvDoi('kNguoiQD');
     if (S.dl && S.dl.dsTinh && S.dl.dsTinh.length === 1) $('fTinh').value = S.dl.dsTinh[0];
     $('kTyLe1').value = 100; veNguon2(); S.nguonTuChon = false;
     $('fKH3').checked = false; $('kThangBD').value = hn.slice(0, 7); S.viecSua = false;
@@ -1423,7 +1440,7 @@
       '<div class="hang"><div><label>Hình thức</label><select class="spHT">' + dsOption(dm.hinhThuc, 'Chọn hình thức') + '</select></div><div></div></div>' +
       '<label>Nguồn mua</label><input class="spNguon" placeholder="NPP / nhà máy cung cấp">' +
       '<div class="hang"><div><label>Giá mua</label><div class="donvi"><input class="spGia" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="1520" oninput="chiSoGia(this)"><span>nghìn đ/t</span></div></div>' +
-      '<div><label>Sản lượng / tháng</label><div class="donvi"><input class="spSL" type="number" inputmode="decimal" min="0" step="any" placeholder="0"><span>tấn</span></div></div></div>' +
+      '<div><label>SL dự đoán BQ tháng</label><div class="donvi"><input class="spSL" type="number" inputmode="decimal" min="0" step="any" placeholder="0"><span>tấn</span></div></div></div>' +
       '<div class="ghichu-gia">Nhập giá nghìn đồng/tấn, tối đa 4 số – vd 1520 = 1.520.000 đ/tấn</div>' +
       '<div class="hang"><div><label>Nhu cầu còn lại</label><div class="donvi"><input class="spNC" type="number" inputmode="decimal" min="0" step="any" placeholder="0"><span>tấn</span></div></div><div></div></div>';
     $(laSG ? 'dsSG' : 'dsDT').appendChild(d);
@@ -1460,7 +1477,7 @@
       var nc = ds.reduce(function (s, x) { return s + (Number(x.nc) || 0); }, 0);
       $(nhom === 'SG' ? 'tongSG' : 'tongDT').innerHTML = ds.length
         ? '<div><small>SỐ SẢN PHẨM</small><b>' + ds.length + '</b><span>dòng dữ liệu</span></div>' +
-          '<div><small>TỔNG SẢN LƯỢNG</small><b>' + soVN(sl) + '</b><span>tấn/tháng</span></div>' +
+          '<div><small>TỔNG SL DỰ ĐOÁN BQ</small><b>' + soVN(sl) + '</b><span>tấn/tháng</span></div>' +
           '<div><small>TỔNG NHU CẦU CÒN LẠI</small><b>' + soVN(nc) + '</b><span>tấn</span></div>' : '';
       if (nhom === 'DT') $('rongDT').classList.toggle('an', ds.length > 0);
     });
@@ -1496,7 +1513,7 @@
       veNguon2();
       if (cu.thangBD) $('kThangBD').value = String(cu.thangBD).slice(0, 7);
       datChon($('kTrangThai'), cu.trangThaiCH); datChon($('kKhaNang'), cu.khaNang ? cu.khaNang + '%' : '');
-      [['kSPDX', 'spDeXuat'], ['kNgayKC', 'ngayKC'], ['kNgayKT', 'ngayKT'], ['kNguoiQD', 'nguoiQD'], ['kSdtQD', 'sdtQD'],
+      [['kSPDX', 'spDeXuat'], ['kNgayKC', 'ngayKC'], ['kNgayKT', 'ngayKT'],
         ['kSL1', 'sl1'], ['kSL2', 'sl2'], ['kSL3', 'sl3'], ['kHoTro', 'hoTro'], ['kGhiChu', 'ghiChuKH']].forEach(function (p) {
         if (!$(p[0]).value && cu[p[1]]) $(p[0]).value = cu[p[1]];
       });
@@ -1554,10 +1571,21 @@
     return {
       thangBD: $('kThangBD').value, trangThaiCH: $('kTrangThai').value, khaNang: $('kKhaNang').value, spDeXuat: $('kSPDX').value,
       nguon1: $('kNguon1').value, tyLe1: $('kTyLe1').value, nguon2: $('kNguon2').value,
-      ngayKC: $('kNgayKC').value, ngayKT: $('kNgayKT').value, nguoiQD: $('kNguoiQD').value, sdtQD: $('kSdtQD').value,
+      ngayKC: $('kNgayKC').value, ngayKT: $('kNgayKT').value, nguoiQD: cvGT('kNguoiQD'), sdtQD: '',
       sl1: $('kSL1').value, sl2: $('kSL2').value, sl3: $('kSL3').value,
       viecKH: $('kViec').value, hanKH: $('kHan').value, hoTro: $('kHoTro').value, ghiChuKH: $('kGhiChu').value
     };
+  }
+
+  /* ---------- Chức vụ người gặp (28/11: không lưu tên, không SĐT) ---------- */
+  var DS_CV = ['Chủ đầu tư / Giám đốc', 'Chỉ huy trưởng', 'Phụ trách vật tư / Thủ kho', 'Kỹ sư / Giám sát', 'Kế toán / Mua hàng', 'Chủ / Quản lý trạm trộn'];
+  function cvDoi(id) { var k = $(id + 'Khac'); if (k) k.classList.toggle('an', $(id).value !== 'Khác'); }
+  function cvGT(id) { var v = $(id).value; return v === 'Khác' ? ($(id + 'Khac').value.trim() ? 'Khác: ' + $(id + 'Khac').value.trim() : '') : v; }
+  function datCV(id, v) {
+    v = String(v || '');
+    if (!v || DS_CV.indexOf(v) >= 0) { $(id).value = v; $(id + 'Khac').value = ''; }
+    else { $(id).value = 'Khác'; $(id + 'Khac').value = v.replace(/^Khác: ?/, ''); }
+    cvDoi(id);
   }
 
   /* ---------- Nháp lưu trên thiết bị ---------- */
@@ -1566,7 +1594,7 @@
     return {
       ngay: $('fNgay').value, gioBD: $('fGioBD').value, gioKT: $('fGioKT').value, tinh: $('fTinh').value,
       kh: tenKH(), maKH: S.maKH || '', xacNhanMoi: !!S.xacNhanMoi, chon: $('fKHChon').value, khMoi: $('fKHMoi').value, loai: $('fLoai').value, tinhTrang: $('fTinhTrang').value,
-      viTri: $('fViTri').value, nguoi: $('fNguoi').value, chucVu: $('fChucVu').value,
+      viTri: $('fViTri').value, nguoi: '', chucVu: cvGT('fChucVu'),
       spSG: laySP('SG'), spDT: laySP('DT'),
       phanHoi: $('fPhanHoi').value, tiemNang: $('fTiemNang').value, ngayHen: $('fNgayHen').value,
       ketQua: '', viecTiep: '', khac: '', deXuat: laDoiTac() ? [] : layDeXuat(), kh3: laDoiTac() ? false : $('fKH3').checked, k3: layK3(), doiTac: laDoiTac() ? layDoiTac() : null,
@@ -1589,6 +1617,7 @@
       'ngayHen:fNgayHen', 'ketQua:fKetQua', 'viecTiep:fViecTiep', 'khac:fKhac'].forEach(function (p) {
       var a = p.split(':'); $(a[1]).value = d[a[0]] || '';
     });
+    $('fNguoi').value = ''; datCV('fChucVu', d.chucVu);
     datChon($('fTinh'), d.tinh); datChon($('fLoai'), d.loai); datChon($('fTinhTrang'), d.tinhTrang); datChon($('fTiemNang'), d.tiemNang); datDeXuat(d.deXuat); datDoiTac(d.doiTac); cheDoDoiTac();
     veDsKH(d.chon || '');
     var k = d.k3 || {};
@@ -1596,8 +1625,9 @@
     datChon($('kTrangThai'), k.trangThaiCH); datChon($('kKhaNang'), k.khaNang);
     datChon($('kNguon1'), k.nguon1); $('kTyLe1').value = k.tyLe1 || 100; veNguon2(); datChon($('kNguon2'), k.nguon2);
     S.nguonTuChon = !!k.nguon1;
-    [['kSPDX', 'spDeXuat'], ['kNgayKC', 'ngayKC'], ['kNgayKT', 'ngayKT'], ['kNguoiQD', 'nguoiQD'], ['kSdtQD', 'sdtQD'], ['kSL1', 'sl1'], ['kSL2', 'sl2'],
+    [['kSPDX', 'spDeXuat'], ['kNgayKC', 'ngayKC'], ['kNgayKT', 'ngayKT'], ['kSL1', 'sl1'], ['kSL2', 'sl2'],
       ['kSL3', 'sl3'], ['kViec', 'viecKH'], ['kHan', 'hanKH'], ['kHoTro', 'hoTro'], ['kGhiChu', 'ghiChuKH']].forEach(function (p) { $(p[0]).value = k[p[1]] || ''; });
+    datCV('kNguoiQD', k.nguoiQD); $('kSdtQD').value = '';
     $('fKH3').checked = !!d.kh3; S.hsDaNap = d.kh;
     $('dsSG').innerHTML = ''; $('dsDT').innerHTML = '';
     (d.spSG || []).forEach(function (x) { themSP('SG', x); });
@@ -1645,7 +1675,16 @@
   }
 
   /* ---------- GPS ---------- */
+  /* ---------- Đồng ý thu thập vị trí (28/11) ---------- */
+  function moDongY() { $('dyChon').checked = false; $('dyNut').disabled = true; $('lopDongY').classList.remove('an'); }
+  function dongDongY() { $('lopDongY').classList.add('an'); if (!(S.dl && S.dl.dongY)) $('gps').textContent = 'Chưa đồng ý cho lấy vị trí – bấm ⌖ để xem lại.'; }
+  function xacNhanDongY() {
+    $('dyNut').disabled = true;
+    goi('dongYViTri', S.token).then(function (r) { S.dl.dongY = r.luc; $('lopDongY').classList.add('an'); thongBao('Đã ghi nhận đồng ý thu thập vị trí.'); layGPS(false); })
+      .catch(function (e) { $('dyNut').disabled = false; baoLoi(e); });
+  }
   function layGPS(dien) {
+    if (!(S.dl && S.dl.dongY)) { $('gps').textContent = 'Chưa đồng ý cho lấy vị trí – bấm ⌖ để xem lại.'; if (dien) moDongY(); return; }
     if (!navigator.geolocation) { $('gps').textContent = 'Máy không hỗ trợ định vị'; return; }
     $('gps').textContent = 'Đang lấy vị trí…';
     navigator.geolocation.getCurrentPosition(function (p) {
@@ -1691,12 +1730,12 @@
       '<div class="ng"><b>' + ngayVN(d.ngay) + '</b><br><span>' + esc(t.gio) + '</span></div></div>' +
       '<div class="tbc-toi"><small>XI MĂNG CÔNG NGHIỆP</small><div class="ten">' + (d.kh ? esc(d.kh) : 'Chưa nhập tên điểm viếng thăm') + '</div><div class="vt">' + (d.viTri ? esc(d.viTri) : 'Chưa nhập vị trí') + '</div></div>' +
       '<div class="tbc-3"><div><small>NHÂN VIÊN · TỈNH</small><b>' + esc(S.dl.ten) + ' · ' + tr(d.tinh) + '</b></div><div><small>LOẠI ĐIỂM</small><b>' + tr(d.loai) +
-      '</b></div><div><small>NGƯỜI TIẾP CẬN</small><b>' + tr([d.nguoi, d.chucVu].filter(Boolean).join(' · ')) + '</b></div></div>' +
+      '</b></div><div><small>CHỨC VỤ NGƯỜI GẶP</small><b>' + tr(d.chucVu || '') + '</b></div></div>' +
       '<div class="tbc-muc"><span>01</span>TÌNH TRẠNG &amp; NGUỒN CUNG</div>' +
       '<div class="tbc-luoi">' + o('TÌNH TRẠNG', d.tinhTrang, 'doi') +
       o('SÔNG GIANH · ' + t.sg.length + ' SẢN PHẨM', t.sgText || 'Chưa nhập sản phẩm') + o('ĐỐI THỦ · ' + t.dt.length + ' SẢN PHẨM', t.dtText || 'Chưa nhập sản phẩm') + '</div>' +
       '<div class="tbc-muc"><span>02</span>SẢN LƯỢNG &amp; TIỀM NĂNG</div>' +
-      '<div class="tbc-luoi ba">' + oSo(soVN(t.slSG + t.slDT), 'Tiêu thụ (tấn/tháng)', 'hong') + oSo(t.nc ? soVN(t.nc) : '—', 'Nhu cầu còn lại (tấn)') + oSo(tr(d.tiemNang), 'Mức độ tiềm năng') + '</div>' +
+      '<div class="tbc-luoi ba">' + oSo(soVN(t.slSG + t.slDT), 'Dự đoán BQ (tấn/tháng)', 'hong') + oSo(t.nc ? soVN(t.nc) : '—', 'Nhu cầu còn lại (tấn)') + oSo(tr(d.tiemNang), 'Mức độ tiềm năng') + '</div>' +
       '<div class="tbc-muc"><span>03</span>KẾT QUẢ &amp; THEO DÕI</div>' +
       '<div class="tbc-luoi">' + o('PHẢN HỒI KHÁCH HÀNG', d.phanHoi) + o('ĐỀ XUẤT CỦA KHÁCH HÀNG', moTaDeXuat(d.deXuat)) + o('MỨC ĐỘ TIỀM NĂNG', d.tiemNang) +
       o('NGÀY THEO DÕI LẠI', d.ngayHen ? ngayVN(d.ngayHen) : '') + '</div>' +
@@ -1714,7 +1753,7 @@
       '<div class="ng"><b>' + ngayVN(d.ngay) + '</b><br><span>' + esc(t.gio) + '</span></div></div>' +
       '<div class="tbc-toi" style="background:#00574F"><small>' + esc(d.loai.toUpperCase()) + '</small><div class="ten">' + (d.kh ? esc(d.kh) : 'Chưa nhập tên đối tác') + '</div><div class="vt">' + (x.diaDiem ? esc(x.diaDiem) : (d.viTri ? esc(d.viTri) : 'Chưa nhập địa điểm')) + '</div></div>' +
       '<div class="tbc-3"><div><small>NHÂN VIÊN · TỈNH</small><b>' + esc(S.dl.ten) + ' · ' + tr(d.tinh) + '</b></div><div><small>LOẠI ĐỐI TÁC</small><b>' + tr(d.loai) +
-      '</b></div><div><small>NGƯỜI GẶP</small><b>' + tr([d.nguoi, d.chucVu].filter(Boolean).join(' · ')) + '</b></div></div>' +
+      '</b></div><div><small>CHỨC VỤ NGƯỜI GẶP</small><b>' + tr(d.chucVu || '') + '</b></div></div>' +
       '<div class="tbc-muc"><span>01</span>NỘI DUNG GẶP</div>' +
       '<div class="tbc-luoi">' + o('MỤC ĐÍCH GẶP', x.mucDich) + o('KẾT QUẢ GẶP', x.ketQua, 'doi') + '</div>' +
       (npp ? '<div class="tbc-muc"><span>02</span>SẢN LƯỢNG LŨY KẾ THÁNG THEO THƯƠNG HIỆU</div><div class="tbc-luoi">' + o('THƯƠNG HIỆU · TẤN', moTaSLNPP(x.sl), 'doi') + '</div>' : '') +
@@ -1753,7 +1792,7 @@
       hang2 = [oChu('KẾT QUẢ GẶP', xd.ketQua, '#FFF0F1', 4), oChu('SẢN LƯỢNG THEO THƯƠNG HIỆU', d.loai === 'Nhà phân phối' ? (moTaSLNPP(xd.sl) || '—') : 'Không áp dụng', '#F4F1EC', 4)];
       hang4 = [oChu('Ý KIẾN CỦA ĐỐI TÁC', xd.yKien, '#F4F1EC', 4), oChu('ĐỀ XUẤT CỦA ĐỐI TÁC', xd.deXuat, '#FFF0F1', 4)];
     }
-    var hang5 = DTm ? [oChu('NGƯỜI GẶP', [d.nguoi, d.chucVu].filter(Boolean).join(' · '), '#F4F1EC', 4), oChu('HẸN GẶP LẠI', d.ngayHen ? ngayVN(d.ngayHen) : '', '#F4F1EC', 4)]
+    var hang5 = DTm ? [oChu('CHỨC VỤ NGƯỜI GẶP', d.chucVu || '', '#F4F1EC', 4), oChu('HẸN GẶP LẠI', d.ngayHen ? ngayVN(d.ngayHen) : '', '#F4F1EC', 4)]
       : [oChu('MỨC ĐỘ TIỀM NĂNG', d.tiemNang, '#F4F1EC', 4), oChu('THEO DÕI LẠI', d.ngayHen ? ngayVN(d.ngayHen) : '', '#F4F1EC', 4)];
     var cao = function (h) { return Math.max(h[0].h, h[1].h); };
     var tenL = boc(d.kh || 'Chưa nhập tên điểm viếng thăm', 'bold 50px ' + F, W - 2 * P - 90, 2);
@@ -1777,7 +1816,7 @@
     y += hopToi + 30;
     function nhanGT(X, nhan, gt) { x.fillStyle = '#6B6F7A'; x.font = 'bold 22px ' + F; x.fillText(nhan, X, y + 28); x.fillStyle = '#1E2230'; x.font = 'bold 30px ' + F; x.fillText(boc(gt, 'bold 30px ' + F, CW - 30, 1)[0], X, y + 72); }
     nhanGT(P + 26, 'NHÂN VIÊN · TỈNH', S.dl.ten + ' · ' + (d.tinh || '—'));
-    nhanGT(P + CW + G + 26, 'NGƯỜI TIẾP CẬN', [d.nguoi, d.chucVu].filter(Boolean).join(' · ') || '—');
+    nhanGT(P + CW + G + 26, 'CHỨC VỤ NGƯỜI GẶP', d.chucVu || '—');
     y += 110; x.fillStyle = '#E4E1DC'; x.fillRect(P, y, W - 2 * P, 2); y += 30;
     function muc(so, ten) { rr(P, y, 56, 56, 12, '#D7232E'); x.fillStyle = '#fff'; x.font = 'bold 24px ' + F; x.textAlign = 'center'; x.fillText(so, P + 28, y + 37); x.textAlign = 'left'; x.fillStyle = '#1E2230'; x.font = 'bold 28px ' + F; x.fillText(ten, P + 80, y + 38); y += 90; }
     function hangO(h) {
@@ -1794,7 +1833,7 @@
     var w3 = (W - 2 * P - 2 * G) / 3;
     var slN = (xd.sl || []), sgN = slN.filter(function (r) { return r.th === 'Sông Gianh' || r.th === 'Starmax' || r.th === 'Adamax'; }).reduce(function (s, r) { return s + r.sl; }, 0), tgN = slN.reduce(function (s, r) { return s + r.sl; }, 0);
     (DTm ? [[tgN ? soVN(tgN) : '—', 'Tổng lũy kế tháng', '#FFF0F1', '#D7232E'], [tgN ? soVN(sgN) : '—', 'Sông Gianh', '#F4F1EC', '#1E2230'], [tgN ? Math.round(sgN / tgN * 100) + '%' : '—', 'Tỷ trọng SG', '#F4F1EC', '#1E2230']]
-     : [[soVN(t.slSG + t.slDT), 'Tiêu thụ (tấn/tháng)', '#FFF0F1', '#D7232E'], [t.nc ? soVN(t.nc) : '—', 'Nhu cầu còn lại (tấn)', '#F4F1EC', '#1E2230'],
+     : [[soVN(t.slSG + t.slDT), 'Dự đoán BQ (tấn/tháng)', '#FFF0F1', '#D7232E'], [t.nc ? soVN(t.nc) : '—', 'Nhu cầu còn lại (tấn)', '#F4F1EC', '#1E2230'],
      [d.tiemNang || '—', 'Mức độ tiềm năng', '#F4F1EC', '#1E2230']]).forEach(function (o, i) {
       var X = P + i * (w3 + G); rr(X, y, w3, 150, 24, o[2]);
       x.fillStyle = o[3]; x.font = 'bold 44px ' + F; x.fillText(o[0], X + 28, y + 64);
@@ -1830,7 +1869,7 @@
   function gui() {
     if (S.dangGui) return;
     var d = layDuLieu();
-    d.anh = S.anh;
+    d.anh = [];   // 28/11: không gửi ảnh
     if (!d.tinh) return thongBao('Chọn tỉnh phụ trách.', true);
     if (!d.ngay) return thongBao('Chọn ngày viếng thăm.', true);
     if (!d.loai) return thongBao('Chọn loại điểm viếng thăm.', true);
@@ -1904,6 +1943,16 @@ if ('serviceWorker' in navigator) window.addEventListener('load', function () { 
 <div id="lopCuaToi" class="an">
   <div class="ct-dau"><b>📊 Dashboard của tôi</b><button onclick="taiCuaToi()">⟳</button><button onclick="dongCuaToi()">✕ Đóng</button></div>
   <div id="ctNoiDung"></div>
+</div>
+
+<div id="lopDongY" class="an">
+  <div class="hop">
+    <h2>📍 Đồng ý thu thập vị trí</h2>
+    <p>Ứng dụng lấy vị trí GPS của điện thoại <b>chỉ tại lúc gửi báo cáo</b>, để ghi nhận vị trí dự án / khách hàng.</p>
+    <p>Ứng dụng không theo dõi vị trí liên tục. Vị trí không dùng để xếp hạng nhân viên. Quản lý có thể đối chiếu vị trí lúc gửi báo cáo với vị trí dự án để kiểm tra dữ liệu.</p>
+    <label class="dy"><input type="checkbox" id="dyChon" onchange="$('dyNut').disabled=!this.checked"> Tôi đồng ý</label>
+    <div class="nut2"><button type="button" onclick="dongDongY()">Để sau</button><button type="button" class="chinh" id="dyNut" disabled onclick="xacNhanDongY()">Xác nhận</button></div>
+  </div>
 </div>
 
 <div id="lopChon" class="an">
