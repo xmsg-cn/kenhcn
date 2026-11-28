@@ -277,6 +277,9 @@
   .npp-nut { border:1px solid #c9ccd6; background:#fff; border-radius:8px; padding:3px 9px; font-size:12px; cursor:pointer; font-family:inherit; color:#1B2A41; }
   .npp-loc { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 8px; }
   .npp-loc button { border:1px solid #c9ccd6; background:#fff; border-radius:14px; padding:4px 10px; font-size:12.5px; font-family:inherit; cursor:pointer; }
+  .npp-chonnpp { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:6px 0 2px; font-size:13px; color:#1B2A41; }
+  .npp-chonnpp select { flex:1; min-width:200px; border:1px solid #c9ccd6; border-radius:10px; padding:7px 8px; font-size:14px; font-family:inherit; background:#fff; }
+  .npp-ct { color:#5F6368; font-size:11.5px; }
   .npp-loc button.chon { background:#1B2A41; color:#fff; border-color:#1B2A41; }
   #lopNPP { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:2000; display:none; align-items:center; justify-content:center; padding:12px; }
   #lopNPP > div { background:#fff; border-radius:16px; padding:14px; max-width:520px; width:100%; max-height:88vh; overflow:auto; font-size:14px; color:#1E2230; }
@@ -757,10 +760,19 @@
     $('ctNoiDung').innerHTML = html;
   }
   /* ===== NHÀ PHÂN PHỐI THEO DỰ ÁN (Việc 3) + CHỈ TIÊU CHIẾT KHẤU NPP (Việc 1) – dùng chung Dashboard quản lý / Dashboard của tôi ===== */
-  var NPP = { ds: [], dsNPP: [], laNV: false, tenNV: '', loc: 'tat', tim: '', nv: '', soHien: 30, veLai: null, ma: null };
+  var NPP = { ds: [], dsNPP: [], laNV: false, tenNV: '', loc: 'tat', tim: '', nv: '', npp: '', vai: 'tat', soHien: 30, veLai: null, ma: null };
   var NPP_TEN = { CHUA: 'Chưa có nhà phân phối', CHUYEN: 'Đã chuyển thông tin', DK: 'NPP đăng ký', BAN: 'Đã có nhà phân phối' };
   function nppEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function nppSo(n) { return Number(n || 0).toLocaleString('vi-VN'); }
+  /** Lọc theo nhà phân phối: chuẩn hóa tên (bỏ "Khác:"), vai của NPP trong dự án: BAN (đang bán) / DK (đăng ký chưa bán). */
+  function nppTen(t) { return String(t || '').replace(/^Khác:\s*/, '').trim(); }
+  function nppKhop(a, ten) { var k = ten.toLowerCase(); return a.some(function (t) { return nppTen(t).toLowerCase() === k; }); }
+  function nppVai(x, ten) { return nppKhop(x.ban, ten) ? 'BAN' : nppKhop(x.dk, ten) ? 'DK' : ''; }
+  function nppDsTen() {
+    var m = {};
+    NPP.dsNPP.concat.apply(NPP.dsNPP.slice(), NPP.ds.map(function (x) { return x.ban.concat(x.dk); })).forEach(function (t) { t = nppTen(t); if (t && !m[t.toLowerCase()]) m[t.toLowerCase()] = t; });
+    return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return a.localeCompare(b, 'vi'); });
+  }
   function nppTim(ma) { return NPP.ds.filter(function (x) { return x.ma === ma; })[0]; }
   function nppChip(x) {
     var bo = function (a) { return a.map(function (t) { return t.replace(/^Khác:\s*/, ''); }).join(', '); };
@@ -775,16 +787,44 @@
     if (x.tt === 'CHUYEN' && x.ngayChuyen) h += '<br><small style="color:#5F6368">ngày ' + nppEsc(x.ngayChuyen.split('-').reverse().join('/')) + '</small>';
     return h;
   }
+  /** Ô trạng thái khi đang lọc 1 NPP: vai của NPP đó + đủ các NPP khác cùng bán / cùng đăng ký. */
+  function nppOLoc(x) {
+    var v = nppVai(x, NPP.npp), bo = function (a) { return a.map(nppTen).join(', '); };
+    var h = '<span class="npp-o npp-' + v + '">' + nppEsc(NPP.npp) + (v === 'BAN' ? ': đang bán' : ': đăng ký, chưa bán') + '</span>';
+    if (x.ban.length) h += '<br><small class="npp-ct">Đang bán: ' + nppEsc(bo(x.ban)) + '</small>';
+    if (x.dk.length) h += '<br><small class="npp-ct">Đăng ký: ' + nppEsc(bo(x.dk)) + '</small>';
+    return h;
+  }
   function nppLoc(ds) {
     var q = NPP.tim.trim().toLowerCase();
     return ds.filter(function (x) {
-      return (NPP.loc === 'tat' || x.tt === NPP.loc) && (!NPP.nv || x.nv === NPP.nv) && (!q || (x.ten + ' ' + x.tinh + ' ' + x.ban.join(' ') + ' ' + x.dk.join(' ')).toLowerCase().indexOf(q) >= 0);
+      if (NPP.npp) { var v = nppVai(x, NPP.npp); if (!v || (NPP.vai !== 'tat' && v !== NPP.vai)) return false; }
+      else if (NPP.loc !== 'tat' && x.tt !== NPP.loc) return false;
+      return (!NPP.nv || x.nv === NPP.nv) && (!q || (x.ten + ' ' + x.tinh + ' ' + x.ban.join(' ') + ' ' + x.dk.join(' ')).toLowerCase().indexOf(q) >= 0);
     });
   }
   function nppThanhLoc(dsNV) {
-    var dem = function (t) { return NPP.ds.filter(function (x) { return (!NPP.nv || x.nv === NPP.nv) && (t === 'tat' || x.tt === t); }).length; };
-    var h = '<div class="npp-loc">' + [['tat', 'Tất cả'], ['CHUA', 'Chưa có NPP'], ['CHUYEN', 'Đã chuyển'], ['DK', 'NPP đăng ký'], ['BAN', 'Đã có NPP']].map(function (b) {
-      return '<button class="' + (NPP.loc === b[0] ? 'chon' : '') + '" onclick="NPP.loc=\'' + b[0] + '\';NPP.soHien=30;NPP.veLai()">' + b[1] + ' (' + dem(b[0]) + ')</button>'; }).join('') + '</div>';
+    var cuaNV = function (x) { return !NPP.nv || x.nv === NPP.nv; };
+    var dsTen = nppDsTen(), h = '';
+    if (NPP.npp && !dsTen.some(function (t) { return t === NPP.npp; })) NPP.npp = '';
+    h += '<div class="npp-chonnpp"><label>Lọc theo nhà phân phối</label><select onchange="NPP.npp=this.value;NPP.vai=\'tat\';NPP.soHien=30;NPP.veLai()"><option value="">– Tất cả nhà phân phối –</option>' +
+      (function () {
+        var co = [], khong = [];
+        dsTen.forEach(function (t) {
+          var n = NPP.ds.filter(function (x) { return cuaNV(x) && nppVai(x, t); }).length;
+          (n ? co : khong).push('<option value="' + nppEsc(t) + '"' + (NPP.npp === t ? ' selected' : '') + '>' + nppEsc(t) + ' (' + n + ')</option>'); });
+        return (co.length ? '<optgroup label="Có dự án">' + co.join('') + '</optgroup>' : '') + (khong.length ? '<optgroup label="Chưa có dự án">' + khong.join('') + '</optgroup>' : '');
+      })() + '</select></div>';
+    if (NPP.npp) {
+      var demV = function (v) { return NPP.ds.filter(function (x) { var a = nppVai(x, NPP.npp); return cuaNV(x) && a && (v === 'tat' || a === v); }).length; };
+      h += '<div class="npp-loc">' + [['tat', 'Tất cả dự án của NPP'], ['BAN', '🟩 Đang bán'], ['DK', '🟦 Đăng ký, chưa bán']].map(function (b) {
+        return '<button class="' + (NPP.vai === b[0] ? 'chon' : '') + '" onclick="NPP.vai=\'' + b[0] + '\';NPP.soHien=30;NPP.veLai()">' + b[1] + ' (' + demV(b[0]) + ')</button>'; }).join('') +
+        '<button onclick="NPP.npp=\'\';NPP.vai=\'tat\';NPP.soHien=30;NPP.veLai()">✕ Bỏ lọc NPP</button></div>';
+    } else {
+      var dem = function (t) { return NPP.ds.filter(function (x) { return cuaNV(x) && (t === 'tat' || x.tt === t); }).length; };
+      h += '<div class="npp-loc">' + [['tat', 'Tất cả'], ['CHUA', 'Chưa có NPP'], ['CHUYEN', 'Đã chuyển'], ['DK', 'NPP đăng ký'], ['BAN', 'Đã có NPP']].map(function (b) {
+        return '<button class="' + (NPP.loc === b[0] ? 'chon' : '') + '" onclick="NPP.loc=\'' + b[0] + '\';NPP.soHien=30;NPP.veLai()">' + b[1] + ' (' + dem(b[0]) + ')</button>'; }).join('') + '</div>';
+    }
     if (dsNV && dsNV.length) h += '<div class="npp-loc">' + [''].concat(dsNV).map(function (n) {
       return '<button class="' + (NPP.nv === n ? 'chon' : '') + '" onclick="NPP.nv=\'' + nppEsc(n) + '\';NPP.soHien=30;NPP.veLai()">' + (n ? nppEsc(n) : 'Tất cả nhân viên') + '</button>'; }).join('') + '</div>';
     h += '<input type="search" placeholder="Tìm dự án, tỉnh, nhà phân phối…" value="' + nppEsc(NPP.tim) + '" oninput="NPP.tim=this.value;clearTimeout(NPP.t);NPP.t=setTimeout(function(){NPP.veLai(true)},300)" style="width:100%;box-sizing:border-box;border:1px solid #c9ccd6;border-radius:10px;padding:8px 10px;font-size:14px;font-family:inherit;margin-bottom:6px">';
@@ -915,7 +955,7 @@
     return '<table class="npp-bang" style="width:100%;border-collapse:collapse">' + hien.map(function (x) {
       return '<tr style="border-top:1px solid #eee"><td style="padding:7px 4px;vertical-align:top"><b style="font-size:13.5px">' + nppEsc(x.ten) + '</b><br><small style="color:#5F6368">' +
         nppEsc(x.hang) + ' · ' + nppEsc(x.tinh) + ' · ' + nppEsc(x.loaiCT) + (NPP.laNV ? '' : ' · ' + nppEsc(x.nv || '–')) + '</small></td>' +
-        '<td style="padding:7px 4px;vertical-align:top;text-align:right;min-width:150px">' + nppO(x) +
+        '<td style="padding:7px 4px;vertical-align:top;text-align:right;min-width:150px">' + (NPP.npp ? nppOLoc(x) : nppO(x)) +
         ((nppLaPT(x) || !NPP.laNV) ? '<br><button class="npp-nut" style="margin-top:4px" onclick="nppCapNhat(\'' + nppEsc(x.ma) + '\')">Cập nhật NPP</button>' : '') + '</td></tr>';
     }).join('') + '</table>' + (ds.length > hien.length ? '<button class="npp-nut" style="width:100%;margin-top:6px;padding:8px" onclick="NPP.soHien+=30;NPP.veLai()">Xem thêm (' + (ds.length - hien.length) + ')</button>' : '');
   }
