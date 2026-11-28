@@ -261,6 +261,34 @@
   .thanh-nhom { display:flex; align-items:center; gap:10px; border-radius:14px; padding:10px 14px; margin:0 0 14px; color:#fff; font-weight:bold; }
   .thanh-nhom.da { background:#D7232E; } .thanh-nhom.dt { background:#00796B; }
   .thanh-nhom span { flex:1; } .thanh-nhom button { font-family:inherit; font-size:13.5px; border:1.5px solid #fff; background:transparent; color:#fff; border-radius:14px; padding:5px 12px; }
+  /* --- Nhà phân phối theo dự án + chỉ tiêu chiết khấu NPP (đợt 28/11) --- */
+  .npp-o { display:inline-block; border-radius:6px; padding:2px 8px; font-size:12px; font-weight:bold; color:#fff; line-height:1.5; }
+  .npp-CHUA { background:#D7232E; } .npp-CHUYEN { background:#F2B705; color:#3a2c00; } .npp-DK { background:#1A73E8; } .npp-BAN { background:#1E8E3E; }
+  .npp-lk { display:inline-block; font-size:12.5px; color:#D7232E; text-decoration:underline; cursor:pointer; margin-top:3px; background:none; border:0; padding:0; font-family:inherit; }
+  .npp-nut { border:1px solid #c9ccd6; background:#fff; border-radius:8px; padding:3px 9px; font-size:12px; cursor:pointer; font-family:inherit; color:#1B2A41; }
+  .npp-loc { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 8px; }
+  .npp-loc button { border:1px solid #c9ccd6; background:#fff; border-radius:14px; padding:4px 10px; font-size:12.5px; font-family:inherit; cursor:pointer; }
+  .npp-loc button.chon { background:#1B2A41; color:#fff; border-color:#1B2A41; }
+  #lopNPP { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:2000; display:none; align-items:center; justify-content:center; padding:12px; }
+  #lopNPP > div { background:#fff; border-radius:16px; padding:14px; max-width:520px; width:100%; max-height:88vh; overflow:auto; font-size:14px; color:#1E2230; }
+  #lopNPP h4 { margin:12px 0 6px; font-size:14px; }
+  #lopNPP .npp-ck { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; }
+  #lopNPP label { display:flex; gap:6px; align-items:center; font-size:13.5px; }
+  #lopNPP input[type=text] { width:100%; box-sizing:border-box; border:1px solid #c9ccd6; border-radius:8px; padding:7px 9px; font-size:14px; font-family:inherit; margin-top:4px; }
+  #lopNPP .npp-hang { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  #lopNPP .npp-hang button { flex:1; min-width:130px; border:0; border-radius:10px; padding:10px; font-size:14px; font-weight:bold; font-family:inherit; cursor:pointer; background:#eceff3; color:#1B2A41; }
+  #lopNPP .npp-hang button.chinh { background:#D7232E; color:#fff; } #lopNPP .npp-hang button.vang { background:#F2B705; color:#3a2c00; }
+  #lopNPP label { justify-content:flex-start !important; text-align:left !important; margin:0 !important; font-weight:400 !important; padding:2px 0 !important; width:auto !important; }
+  #lopNPP input[type=checkbox] { width:18px !important; height:18px !important; margin:0 !important; flex:none; }
+  #lopNPP canvas { width:100%; border-radius:10px; border:1px solid #e3e3e3; }
+  .ck-the { border:1px solid #DADCE0; border-radius:12px; padding:9px 11px; margin:8px 0; background:#fff; }
+  .ck-the .ck-dau { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+  .ck-the .ck-dau b { font-size:14.5px; color:#1B2A41; } .ck-the small { color:#5F6368; font-size:12px; }
+  .ck-bac { display:flex; gap:3px; margin:7px 0 4px; }
+  .ck-bac > div { flex:1; border-radius:6px; padding:3px 4px; font-size:11px; text-align:center; background:#eceff3; color:#5F6368; line-height:1.3; }
+  .ck-bac > div.dat { background:#1E8E3E; color:#fff; } .ck-bac > div.db { outline:2px dashed #1E8E3E; }
+  .ck-thieu { font-size:13px; margin-top:3px; } .ck-thieu b { color:#D7232E; }
+  .ck-thieu b.ok { color:#1E8E3E; }
 </style>
 </head>
 <body>
@@ -686,6 +714,18 @@
         '<div class="ct-o3"><div><b>' + ctSo(r.bq) + '</b><span>BQ tấn/ngày</span></div><div><b>' + ctSo(r.duBao) + '</b><span>dự báo cả tháng</span></div><div><b style="color:' + (r.canNgay ? '#D7232E' : '#1e7e34') + '">' + (r.canNgay ? ctSo(r.canNgay) : '✓') + '</b><span>cần bán/ngày để đạt Target</span></div></div>' +
         (r.tinhs && r.tinhs.length ? '<div class="ct-mo" style="margin-top:6px">Gồm các tỉnh: ' + esc(r.tinhs.join(', ')) + '</div>' : '') + '</div>');
     } else html = html.replace('<!--SL-->', '');
+    // 5b. Chỉ tiêu chiết khấu NPP – chương trình ở các tỉnh anh phụ trách
+    var cks = k.chiTieuNPP || [];
+    if (cks.length) html += '<div class="ct-the"><h3>CHỈ TIÊU CHIẾT KHẤU NPP <small>tỉnh anh phụ trách · để báo nhà phân phối</small></h3>' + cks.map(function (c) { return ckThe(c, false); }).join('') +
+      '<div class="ct-mo" style="margin-top:4px">Đơn giá theo văn bản, chưa VAT, tính từ tấn thứ nhất. Chỉ tính sản lượng ở tỉnh anh phụ trách.</div></div>';
+    // 5c. Dự án & nhà phân phối
+    NPP.ds = k.duAn || []; NPP.dsNPP = k.dsNPP || []; NPP.laNV = true; NPP.tenNV = k.ten; NPP.token = function () { return S.token; };
+    html += '<div class="ct-the"><h3>DỰ ÁN &amp; NHÀ PHÂN PHỐI <small>' + NPP.ds.length + ' dự án anh phụ trách</small></h3>' +
+      '<div class="ct-mo" style="margin-bottom:4px">🟥 Chưa có NPP · 🟨 Đã chuyển thông tin · 🟦 NPP đăng ký · 🟩 Đã có NPP bán Sông Gianh</div><div id="ctNPP">' + nppBang([]) + '</div></div>';
+    NPP.veLai = function (chiDs) {
+      if (chiDs && $('nppDs')) { var d = nppLoc(NPP.ds); $('nppDs').innerHTML = nppDs(d, d.slice(0, NPP.soHien)); return; }
+      if ($('ctNPP')) $('ctNPP').innerHTML = nppBang([]);
+    };
     // 7. Đề xuất của khách hàng trong tháng
     var dx = k.deXuat;
     html += '<div class="ct-the"><h3>ĐỀ XUẤT CỦA KHÁCH HÀNG <small>' + (dx ? dx.tong : 0) + ' báo cáo có đề xuất</small></h3>';
@@ -705,6 +745,190 @@
       return '<li><span class="ten">' + esc(x.ten) + '<small>' + esc(x.tinh) + ' · ' + esc(x.lyDo || '') + (x.ngay ? ' · đóng ' + ctNgay(x.ngay) : '') + '</small></span><button class="ct-them" style="width:auto;margin:0;padding:5px 10px" onclick="moLaiDA(\'' + esc(x.ma) + '\',\'' + esc(String(x.ten).replace(/'/g, '')) + '\')">Mở lại</button></li>'; }).join('') + '</ul>';
     html += '</div>';
     $('ctNoiDung').innerHTML = html;
+  }
+  /* ===== NHÀ PHÂN PHỐI THEO DỰ ÁN (Việc 3) + CHỈ TIÊU CHIẾT KHẤU NPP (Việc 1) – dùng chung Dashboard quản lý / Dashboard của tôi ===== */
+  var NPP = { ds: [], dsNPP: [], laNV: false, tenNV: '', loc: 'tat', tim: '', nv: '', soHien: 30, veLai: null, ma: null };
+  var NPP_TEN = { CHUA: 'Chưa có nhà phân phối', CHUYEN: 'Đã chuyển thông tin', DK: 'NPP đăng ký', BAN: 'Đã có nhà phân phối' };
+  function nppEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function nppSo(n) { return Number(n || 0).toLocaleString('vi-VN'); }
+  function nppTim(ma) { return NPP.ds.filter(function (x) { return x.ma === ma; })[0]; }
+  function nppChip(x) {
+    var bo = function (a) { return a.map(function (t) { return t.replace(/^Khác:\s*/, ''); }).join(', '); };
+    var t = x.tt === 'BAN' ? 'Đã có NPP: ' + bo(x.ban) : x.tt === 'DK' ? 'NPP đăng ký: ' + bo(x.dk) : NPP_TEN[x.tt];
+    return '<span class="npp-o npp-' + x.tt + '">' + nppEsc(t) + '</span>';
+  }
+  /** Quyền: sales chỉ thao tác dự án mình phụ trách; quản lý cập nhật NPP mọi dự án (không bấm "Đã chuyển"). */
+  function nppLaPT(x) { return NPP.laNV && x.nv === NPP.tenNV; }
+  function nppO(x) {
+    var h = nppChip(x);
+    if (x.tt === 'CHUA' && nppLaPT(x)) h += '<br><button class="npp-lk" onclick="nppChuyen(\'' + nppEsc(x.ma) + '\')">Chuyển thông tin cho đối tác</button>';
+    if (x.tt === 'CHUYEN' && x.ngayChuyen) h += '<br><small style="color:#5F6368">ngày ' + nppEsc(x.ngayChuyen.split('-').reverse().join('/')) + '</small>';
+    return h;
+  }
+  function nppLoc(ds) {
+    var q = NPP.tim.trim().toLowerCase();
+    return ds.filter(function (x) {
+      return (NPP.loc === 'tat' || x.tt === NPP.loc) && (!NPP.nv || x.nv === NPP.nv) && (!q || (x.ten + ' ' + x.tinh + ' ' + x.ban.join(' ') + ' ' + x.dk.join(' ')).toLowerCase().indexOf(q) >= 0);
+    });
+  }
+  function nppThanhLoc(dsNV) {
+    var dem = function (t) { return NPP.ds.filter(function (x) { return (!NPP.nv || x.nv === NPP.nv) && (t === 'tat' || x.tt === t); }).length; };
+    var h = '<div class="npp-loc">' + [['tat', 'Tất cả'], ['CHUA', 'Chưa có NPP'], ['CHUYEN', 'Đã chuyển'], ['DK', 'NPP đăng ký'], ['BAN', 'Đã có NPP']].map(function (b) {
+      return '<button class="' + (NPP.loc === b[0] ? 'chon' : '') + '" onclick="NPP.loc=\'' + b[0] + '\';NPP.soHien=30;NPP.veLai()">' + b[1] + ' (' + dem(b[0]) + ')</button>'; }).join('') + '</div>';
+    if (dsNV && dsNV.length) h += '<div class="npp-loc">' + [''].concat(dsNV).map(function (n) {
+      return '<button class="' + (NPP.nv === n ? 'chon' : '') + '" onclick="NPP.nv=\'' + nppEsc(n) + '\';NPP.soHien=30;NPP.veLai()">' + (n ? nppEsc(n) : 'Tất cả nhân viên') + '</button>'; }).join('') + '</div>';
+    h += '<input type="search" placeholder="Tìm dự án, tỉnh, nhà phân phối…" value="' + nppEsc(NPP.tim) + '" oninput="NPP.tim=this.value;clearTimeout(NPP.t);NPP.t=setTimeout(function(){NPP.veLai(true)},300)" style="width:100%;box-sizing:border-box;border:1px solid #c9ccd6;border-radius:10px;padding:8px 10px;font-size:14px;font-family:inherit;margin-bottom:6px">';
+    return h;
+  }
+  function nppModal(html) {
+    var l = document.getElementById('lopNPP');
+    if (!l) { l = document.createElement('div'); l.id = 'lopNPP'; l.onclick = function (e) { if (e.target === l) l.style.display = 'none'; }; l.appendChild(document.createElement('div')); document.body.appendChild(l); }
+    l.firstChild.innerHTML = html; l.style.display = 'flex';
+  }
+  function nppDong() { var l = document.getElementById('lopNPP'); if (l) l.style.display = 'none'; }
+  function nppNhom(id, chon) {
+    var khac = chon.filter(function (t) { return NPP.dsNPP.indexOf(t) < 0; }).map(function (t) { return t.replace(/^Khác:\s*/, ''); });
+    return '<div class="npp-ck">' + NPP.dsNPP.map(function (t) {
+      return '<label><input type="checkbox" name="' + id + '" value="' + nppEsc(t) + '"' + (chon.indexOf(t) >= 0 ? ' checked' : '') + '>' + nppEsc(t) + '</label>'; }).join('') +
+      '<label><input type="checkbox" id="' + id + 'K"' + (khac.length ? ' checked' : '') + ' onchange="document.getElementById(\'' + id + 'T\').style.display=this.checked?\'block\':\'none\'">Khác</label></div>' +
+      '<input type="text" id="' + id + 'T" placeholder="Tên nhà phân phối chưa có trong danh sách (nhiều tên cách nhau dấu ;)" value="' + nppEsc(khac.join('; ')) + '" style="display:' + (khac.length ? 'block' : 'none') + '">';
+  }
+  function nppLay(id) {
+    var a = [].map.call(document.querySelectorAll('input[name=' + id + ']:checked'), function (c) { return c.value; });
+    if (document.getElementById(id + 'K').checked) document.getElementById(id + 'T').value.split(';').forEach(function (t) { t = t.trim(); if (t) a.push('Khác: ' + t); });
+    return a;
+  }
+  /** Cửa sổ cập nhật nhà phân phối (không cần đến dự án). */
+  function nppCapNhat(ma) {
+    var x = nppTim(ma); if (!x) return; NPP.ma = ma;
+    nppModal('<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="font-size:16px">' + nppEsc(x.ten) + '</b><button class="npp-nut" onclick="nppDong()">Đóng</button></div>' +
+      '<div style="margin:4px 0 2px;color:#5F6368;font-size:12.5px">' + nppEsc(x.tinh) + ' · ' + nppEsc(x.loaiCT) + ' · ' + nppEsc(x.nv || '') + '</div>' + nppChip(x) +
+      '<h4>🟩 NPP đang bán Sông Gianh vào dự án</h4><div style="font-size:12px;color:#5F6368;margin:-4px 0 4px">NPP chỉ bán xi măng đối thủ thì không tích ở đây.</div>' + nppNhom('nppBan', x.ban) +
+      '<h4>🟦 NPP đăng ký bán (chưa bán được)</h4>' + nppNhom('nppDK', x.dk) +
+      (nppLaPT(x) ? '<h4>🟨 Chuyển thông tin</h4><label><input type="checkbox" id="nppDaChuyen"' + (x.ngayChuyen ? ' checked' : '') + '>Đã chuyển thông tin dự án cho đối tác' + (x.ngayChuyen ? ' (' + nppEsc(x.ngayChuyen.split('-').reverse().join('/')) + ')' : '') + '</label>' : '') +
+      '<div class="npp-hang"><button onclick="nppDong()">Hủy</button><button class="chinh" id="nppLuu" onclick="nppLuu()">Lưu</button></div>');
+  }
+  function nppGoi(ma, d, xong) {
+    var x = nppTim(ma);
+    goi('capNhatNPP', NPP.token(), ma, d).then(function (r) {
+      x.tt = r.tt; x.ban = r.ban; x.dk = r.dk; x.ngayChuyen = r.ngayChuyen;
+      nppDong(); NPP.veLai(); if (xong) xong(r);
+      if (typeof thongBao === 'function') thongBao('Đã lưu: ' + NPP_TEN[r.tt]); else if (typeof toast === 'function') toast('Đã lưu: ' + NPP_TEN[r.tt]);
+    }).catch(function (e) { var b = document.getElementById('nppLuu'); if (b) { b.disabled = false; b.textContent = 'Lưu'; } alert((e && e.message) || e); });
+  }
+  function nppLuu() {
+    var x = nppTim(NPP.ma), b = document.getElementById('nppLuu'); b.disabled = true; b.textContent = 'Đang lưu…';
+    var d = { ban: nppLay('nppBan'), dk: nppLay('nppDK') };
+    var c = document.getElementById('nppDaChuyen'); if (c) d.daChuyen = c.checked;
+    nppGoi(x.ma, d);
+  }
+  /* --- Thẻ thông tin dự án: ảnh Zalo + nội dung email (chỉ thông tin sales thu thập, không ghi nguồn) --- */
+  function nppDongThe(x) {
+    var t = x.the || {}, d = [];
+    d.push(['Dự án', t.ten || x.ten]);
+    d.push(['Địa điểm', [t.diaChi, t.tinh || x.tinh].filter(String).join(', ')]);
+    d.push(['Loại công trình', t.loaiCT || x.loaiCT]);
+    if (t.tinhTrang) d.push(['Tình trạng', t.tinhTrang]);
+    if (t.nhuCau) d.push(['Nhu cầu xi măng', nppSo(t.nhuCau) + ' tấn/tháng']);
+    if (t.conLai) d.push(['Nhu cầu còn lại', nppSo(t.conLai) + ' tấn']);
+    if (t.tiemNang) d.push(['Mức tiềm năng', t.tiemNang]);
+    if (t.ngayBC) d.push(['Cập nhật', t.ngayBC.split('-').reverse().join('/')]);
+    d.push(['Liên hệ', (t.nv || x.nv || '') + ' – Xi măng Sông Gianh, Kênh Công nghiệp']);
+    return d;
+  }
+  function nppVeThe(x) {
+    var d = nppDongThe(x), W = 1080, cv = document.createElement('canvas'), g = cv.getContext('2d');
+    g.font = '34px Arial';
+    var dong = function (s, w) { var ws = String(s).split(' '), o = [], c = ''; ws.forEach(function (t) { var th = c ? c + ' ' + t : t; if (g.measureText(th).width > w && c) { o.push(c); c = t; } else c = th; }); if (c) o.push(c); return o; };
+    var H = 210; d.forEach(function (r) { H += Math.max(1, dong(r[1], W - 420).length) * 46 + 26; }); H += 70;
+    cv.width = W; cv.height = H; g = cv.getContext('2d');
+    g.fillStyle = '#FBFAF7'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#D7232E'; g.fillRect(0, 0, W, 150);
+    g.fillStyle = '#fff'; g.font = 'bold 30px Arial'; g.fillText('XI MĂNG SÔNG GIANH · KÊNH CÔNG NGHIỆP', 50, 62);
+    g.font = 'bold 50px Arial'; g.fillText('THÔNG TIN DỰ ÁN', 50, 122);
+    var y = 210;
+    d.forEach(function (r) {
+      g.fillStyle = '#5F6368'; g.font = '30px Arial'; g.fillText(r[0], 50, y);
+      g.fillStyle = '#1E2230'; g.font = (r[0] === 'Dự án' ? 'bold ' : '') + '34px Arial';
+      dong(r[1], W - 420).forEach(function (l, i) { g.fillText(l, 370, y + i * 46); });
+      y += Math.max(1, dong(r[1], W - 420).length) * 46 + 26;
+      g.strokeStyle = '#E3E1DC'; g.beginPath(); g.moveTo(50, y - 30); g.lineTo(W - 50, y - 30); g.stroke();
+    });
+    g.fillStyle = '#9AA0A6'; g.font = '24px Arial'; g.fillText('Thông tin do nhân viên kinh doanh thu thập tại thị trường.', 50, H - 30);
+    return cv;
+  }
+  function nppEmail(x) {
+    var d = nppDongThe(x);
+    return { tieuDe: 'Thông tin dự án: ' + (x.the && x.the.ten || x.ten),
+      noiDung: 'Kính gửi Quý đối tác,\n\nXin chuyển thông tin dự án để Quý đối tác tham khảo:\n\n' + d.map(function (r) { return '- ' + r[0] + ': ' + r[1]; }).join('\n') +
+        '\n\nThông tin do nhân viên kinh doanh thu thập tại thị trường.\nTrân trọng.' };
+  }
+  function nppChuyen(ma) {
+    var x = nppTim(ma); if (!x || !nppLaPT(x)) return; NPP.ma = ma;
+    nppModal('<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:16px">Chuyển thông tin cho đối tác</b><button class="npp-nut" onclick="nppDong()">Đóng</button></div>' +
+      '<div id="nppAnh" style="margin:10px 0"></div>' +
+      '<div class="npp-hang" style="margin-top:4px"><button onclick="nppLuuAnh()">📷 Lưu / gửi ảnh Zalo</button><button onclick="nppCopy()">📋 Copy nội dung email</button></div>' +
+      '<div class="npp-hang" style="margin-top:6px"><button onclick="nppMail()">✉️ Mở ứng dụng mail</button><button class="vang" onclick="nppGoi(NPP.ma,{daChuyen:true})">Đã chuyển</button></div>' +
+      '<div style="font-size:12px;color:#5F6368;margin-top:8px">Anh tự chọn đối tác để gửi. Gửi xong bấm <b>Đã chuyển</b> – ô sẽ chuyển sang màu vàng; app không ghi gửi cho ai.</div>');
+    var cv = nppVeThe(x); document.getElementById('nppAnh').appendChild(cv); NPP.cv = cv;
+  }
+  function nppLuuAnh() {
+    var x = nppTim(NPP.ma), ten = 'Thong tin du an - ' + String(x.ten).replace(/[\\\/:*?"<>|]/g, '').slice(0, 60) + '.png';
+    NPP.cv.toBlob(function (b) {
+      var f = null; try { f = new File([b], ten, { type: 'image/png' }); } catch (e) {}
+      if (f && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: ten }).catch(function () {}); return; }
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = ten; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500);
+    }, 'image/png');
+  }
+  function nppCopy() {
+    var m = nppEmail(nppTim(NPP.ma)), t = m.tieuDe + '\n\n' + m.noiDung;
+    var xong = function () { alert('Đã copy tiêu đề và nội dung – dán vào email gửi đối tác.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(xong).catch(function () { prompt('Copy nội dung:', t); });
+    else prompt('Copy nội dung:', t);
+  }
+  function nppMail() { var m = nppEmail(nppTim(NPP.ma)); location.href = 'mailto:?subject=' + encodeURIComponent(m.tieuDe) + '&body=' + encodeURIComponent(m.noiDung); }
+
+  /** Danh sách dự án + ô trạng thái NPP (html). */
+  function nppBang(dsNV) {
+    var ds = nppLoc(NPP.ds), hien = ds.slice(0, NPP.soHien);
+    var h = nppThanhLoc(dsNV) + '<div id="nppDs">';
+    h += nppDs(ds, hien) + '</div>';
+    return h;
+  }
+  function nppDs(ds, hien) {
+    if (!ds.length) return '<div style="color:#5F6368;padding:8px 0">Không có dự án nào.</div>';
+    return '<table class="npp-bang" style="width:100%;border-collapse:collapse">' + hien.map(function (x) {
+      return '<tr style="border-top:1px solid #eee"><td style="padding:7px 4px;vertical-align:top"><b style="font-size:13.5px">' + nppEsc(x.ten) + '</b><br><small style="color:#5F6368">' +
+        nppEsc(x.hang) + ' · ' + nppEsc(x.tinh) + ' · ' + nppEsc(x.loaiCT) + (NPP.laNV ? '' : ' · ' + nppEsc(x.nv || '–')) + '</small></td>' +
+        '<td style="padding:7px 4px;vertical-align:top;text-align:right;min-width:150px">' + nppO(x) +
+        ((nppLaPT(x) || !NPP.laNV) ? '<br><button class="npp-nut" style="margin-top:4px" onclick="nppCapNhat(\'' + nppEsc(x.ma) + '\')">Cập nhật NPP</button>' : '') + '</td></tr>';
+    }).join('') + '</table>' + (ds.length > hien.length ? '<button class="npp-nut" style="width:100%;margin-top:6px;padding:8px" onclick="NPP.soHien+=30;NPP.veLai()">Xem thêm (' + (ds.length - hien.length) + ')</button>' : '');
+  }
+
+  /* --- Chỉ tiêu chiết khấu NPP --- */
+  function ckKy(c) { return c.ky === 'nam' ? 'năm ' + c.kyMa : c.ky === 'quy' ? 'quý ' + c.kyMa.slice(-1) + '/' + c.kyMa.slice(0, 4) : 'tháng ' + c.kyMa.slice(5) + '/' + c.kyMa.slice(0, 4); }
+  function ckMoc(b) { var v = b[0]; return v % 1 ? '> ' + nppSo(Math.floor(v)) : v ? '≥ ' + nppSo(v) : '< ' ; }
+  function ckThe(c, choNhap) {
+    var h = '<div class="ck-the"><div class="ck-dau"><b>' + nppEsc(c.npp.join(' + ')) + '</b><small>' + nppEsc(c.tb) + ' · ' + ckKy(c) + '</small></div>' +
+      '<small>' + nppEsc(c.ten) + (c.mot ? ' · chỉ tính phần tỉnh anh phụ trách' : '') + '</small>';
+    if (c.quota) {
+      h += '<div class="ck-thieu">Quota <b style="color:#1B2A41">' + nppSo(c.quota) + ' tấn/tháng</b>' + (c.lk == null ? '' : ' · đã dùng <b style="color:#1B2A41">' + nppSo(c.lk) + '</b> · còn ' +
+        (c.vuotQuota ? '<b>0 – đã vượt quota</b>' : '<b class="ok">' + nppSo(c.conQuota) + ' tấn</b>')) + '</div>';
+    } else if (c.bac.length) {
+      h += '<div class="ck-bac">' + c.bac.map(function (b, i) {
+        var moc = b[0] === 0 ? (c.bac[1] ? '< ' + nppSo(c.bac[1][0] % 1 ? Math.floor(c.bac[1][0]) : c.bac[1][0]) : 'từ tấn 1') : ckMoc(b);
+        return '<div class="' + (c.muc != null && i <= c.muc ? 'dat' : '') + (c.mucDuBao === i && c.muc !== i ? ' db' : '') + '">' + moc + ' t<br><b>' + nppEsc(b[1]) + '</b></div>'; }).join('') + '</div>';
+      if (c.lk == null) h += '<div class="ck-thieu" style="color:#5F6368">' + (c.nguon === 'TRAM' ? 'Chưa có số sản lượng trạm kỳ này' + (choNhap ? '' : ' – quản lý cập nhật') : 'Chưa có số Power BI') + '</div>';
+      else {
+        h += '<div class="ck-thieu">Lũy kế ' + ckKy(c) + ': <b style="color:#1B2A41">' + nppSo(c.lk) + ' tấn</b> · dự báo cuối kỳ ' + nppSo(c.duBao) + ' t</div>';
+        h += '<div class="ck-thieu">' + (c.tiep ? 'Còn thiếu <b>' + nppSo(c.thieu) + ' tấn</b> để đạt mức ' + (c.tiep.lon ? '> ' : '≥ ') + nppSo(c.tiep.lon ? c.tiep.moc : c.tiep.nguong) + ' t (' + nppEsc(c.tiep.ck) + ')' +
+          (c.canNgay ? ' · cần <b>' + nppSo(c.canNgay) + ' t/ngày</b> trong ' + c.conNgay + ' ngày còn lại' : '') : '<b class="ok">✓ Đã đạt mức cao nhất</b>') + '</div>';
+      }
+    }
+    if (c.lk != null) h += '<small>Số liệu: ' + nppEsc(c.nguonSo) + ' đến hết ' + nppEsc(String(c.den).split('-').reverse().join('/')) + '</small>';
+    if (c.ghiChu) h += '<br><small style="color:#B06000">' + nppEsc(c.ghiChu) + '</small>';
+    if (choNhap && c.nguon === 'TRAM') h += '<div style="margin-top:6px"><button class="npp-nut" onclick="ckNhap(\'' + c.id + '\',' + (c.lk == null ? '\'\'' : c.lk) + ',\'' + nppEsc(c.npp.join(' + ') + ' – ' + c.ten).replace(/'/g, '') + '\')">Cập nhật sản lượng trạm</button></div>';
+    return h + '</div>';
   }
   /* ===== Đề xuất của khách hàng ===== */
   function doiDeXuat(cb) {
