@@ -1089,25 +1089,28 @@
     }).catch(function (e) { b.disabled = false; b.textContent = 'Đóng dự án'; alert((e && e.message) || e); });
   }
   /* --- PDF tiến độ gửi nhà phân phối (29/11): chỉ NPP đang lọc; không NPP khác, thị phần, nguồn, giá, hạng, ghi chú nội bộ --- */
-  function nppPDF() {
-    if (!NPP.npp) return;
+  function nppPDFDuLieu() {
     var ten = NPP.npp, ds = nppLoc(NPP.ds).filter(function (x) { return nppVai(x, ten); }).map(function (x) {
       var p = nppTdCua(x, ten) || { ten: ten, buoc: nppVai(x, ten) === 'BAN' ? 5 : null, ngay: [] };
-      return { x: x, p: p };
+      return { x: x, p: p, kh: nppKhacTxt(x, ten) };
     }).sort(function (a, b) { return (b.p.buoc == null ? -1 : b.p.buoc) - (a.p.buoc == null ? -1 : a.p.buoc) || a.x.ten.localeCompare(b.x.ten, 'vi'); });
     var hn = new Date(), ngX = ('0' + hn.getDate()).slice(-2) + '/' + ('0' + (hn.getMonth() + 1)).slice(-2) + '/' + hn.getFullYear();
     var dem = TD_NGAN.map(function (t, i) { return ds.filter(function (o) { return o.p.buoc === i; }).length; });
+    return { ten: ten, ds: ds, ngX: ngX, dem: dem, chuThich: 'Số liệu tạm tính đến hết ' + ngX + ', có thể chênh với số chốt. Chỉ dùng tham khảo. · Các bước: Đã gửi hồ sơ năng lực → B1 Trình hồ sơ → B2 Test mẫu → B3 Thư phê duyệt → B4 Ký hợp đồng → B5 Cung ứng.' };
+  }
+  function nppPDF() {
+    if (!NPP.npp) return;
+    var D = nppPDFDuLieu(), ten = D.ten, ds = D.ds, ngX = D.ngX, dem = D.dem;
     var l = document.getElementById('nppPDF');
     if (!l) { l = document.createElement('div'); l.id = 'nppPDF'; document.body.appendChild(l); }
-    l.innerHTML = '<div class="tb"><button style="background:#D7232E;color:#fff" onclick="nppInPDF()">🖨 In / Lưu PDF</button><button style="background:#fff;color:#1E2230" onclick="document.getElementById(\'nppPDF\').style.display=\'none\'">Đóng</button><span>Bấm In → chọn "Lưu dưới dạng PDF" (Save as PDF).</span></div>' +
+    l.innerHTML = '<div class="tb"><button style="background:#D7232E;color:#fff" onclick="nppInPDF()">🖨 In / Lưu PDF</button><button id="nppNutZalo" style="background:#0068FF;color:#fff" onclick="nppGuiZalo()">📤 Gửi Zalo</button><button style="background:#fff;color:#1E2230" onclick="document.getElementById(\'nppPDF\').style.display=\'none\'">Đóng</button><span>Bấm In → chọn "Lưu dưới dạng PDF" (Save as PDF).</span><div id="nppZaloTB" style="flex-basis:100%;display:none;background:#fff;color:#1E2230;border-radius:10px;padding:8px 12px;font-size:13.5px"></div></div>' +
       '<div id="nppTrang"><div class="dau"><div><h1>TIẾN ĐỘ DỰ ÁN – ' + nppEsc(nppTen(ten).toUpperCase()) + '</h1><div style="font-size:12.5px;color:#5F6368;margin-top:3px">Kênh Công nghiệp · Xi măng Sông Gianh miền Trung · Ngày xuất ' + ngX + '</div></div>' +
       '<div style="background:#D7232E;color:#fff;font-weight:bold;border-radius:8px;padding:6px 10px;height:fit-content;white-space:nowrap">SÔNG GIANH</div></div>' +
       '<div><b>' + ds.length + ' dự án</b> · đang cung ứng ' + dem[5] + ' · đang xúc tiến ' + (ds.length - dem[5]) + '</div>' +
       '<div class="o6">' + TD_NGAN.map(function (t, i) { return '<div style="border-top:4px solid ' + TD_MAU[i] + '"><b>' + dem[i] + '</b>' + t + '</div>'; }).join('') + '</div>' +
-      '<table><tr><th>Dự án</th><th>Tỉnh · loại công trình</th><th>Nhân viên phụ trách</th><th style="width:34%">Tiến độ</th></tr>' + ds.map(function (o) {
-        var kh = nppKhacTxt(o.x, ten);
-        return '<tr><td><b>' + nppEsc(o.x.ten) + '</b>' + (kh ? '<br><span class="ng">' + nppEsc(kh) + '</span>' : '') + '</td><td>' + nppEsc(o.x.tinh) + '<br><span class="ng">' + nppEsc(o.x.loaiCT) + '</span></td><td>' + nppEsc(o.x.nv || '') + '</td><td><div class="npp-tlbox">' + nppThanh(o.p) + '</div><div class="ng">' + nppNgayBuoc(o.p, true) + '</div></td></tr>'; }).join('') + '</table>' +
-      '<div style="margin-top:14px;font-size:11px;color:#5F6368;border-top:1px solid #E4E0DA;padding-top:7px">Số liệu tạm tính đến hết ' + ngX + ', có thể chênh với số chốt. Chỉ dùng tham khảo. · Các bước: Đã gửi hồ sơ năng lực → B1 Trình hồ sơ → B2 Test mẫu → B3 Thư phê duyệt → B4 Ký hợp đồng → B5 Cung ứng.</div></div>';
+      '<table><tr><th style="width:33%">Dự án</th><th style="width:17%">Tỉnh · loại công trình</th><th style="width:19%">Nhân viên phụ trách</th><th>Tiến độ</th></tr>' + ds.map(function (o) {
+        return '<tr><td><b>' + nppEsc(o.x.ten) + '</b>' + (o.kh ? '<br><span class="ng">' + nppEsc(o.kh) + '</span>' : '') + '</td><td>' + nppEsc(o.x.tinh) + '<br><span class="ng">' + nppEsc(o.x.loaiCT) + '</span></td><td style="white-space:nowrap">' + nppEsc(o.x.nv || '') + '</td><td><div class="npp-tlbox">' + nppThanh(o.p) + '</div><div class="ng">' + nppNgayBuoc(o.p, true) + '</div></td></tr>'; }).join('') + '</table>' +
+      '<div style="margin-top:14px;font-size:11px;color:#5F6368;border-top:1px solid #E4E0DA;padding-top:7px">' + nppEsc(D.chuThich) + '</div></div>';
     l.style.display = 'block';
   }
   function nppInPDF() {
@@ -1118,6 +1121,116 @@
     var xong = function () { document.body.classList.remove('in-npp'); pg.textContent = ''; window.removeEventListener('afterprint', xong); };
     window.addEventListener('afterprint', xong);
     setTimeout(function () { window.print(); }, 200);
+  }
+  /* --- Gửi Zalo (29/11): tạo file PDF ngay trên máy (không thư viện ngoài, không lưu Drive, không link công khai).
+     Điện thoại: mở bảng chia sẻ → chọn Zalo → người nhận tự chọn, tự bấm gửi. Máy tính / không chia sẻ được: tải file về để kéo vào Zalo. --- */
+  function nppKhongDau(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9 .\-]/g, '').replace(/\s+/g, ' ').trim(); }
+  function nppPDFVe(D) {
+    var W = 1240, H = 1754, M = 76, CW = W - 2 * M, SER = '"Times New Roman",Times,"Noto Serif",serif';
+    var cot = [{ x: 0, w: 360 }, { x: 372, w: 180 }, { x: 564, w: 200 }, { x: 778, w: CW - 778 }];
+    var trang = [], c, g, y;
+    function f(px, dam) { g.font = (dam ? 'bold ' : '') + px + 'px ' + SER; }
+    function catDong(txt, rong) {
+      var tu = String(txt || '').split(/\s+/), dong = [], cur = '';
+      tu.forEach(function (t) { var thu = cur ? cur + ' ' + t : t; if (g.measureText(thu).width <= rong || !cur) cur = thu; else { dong.push(cur); cur = t; } });
+      if (cur) dong.push(cur); return dong;
+    }
+    function moTrang() {
+      c = document.createElement('canvas'); c.width = W; c.height = H; g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic'; trang.push(c); y = M;
+    }
+    function dauBang() {
+      f(17); g.fillStyle = '#5F6368';
+      ['Dự án', 'Tỉnh · loại công trình', 'Nhân viên phụ trách', 'Tiến độ'].forEach(function (t, i) { g.fillText(t, M + cot[i].x, y + 18); });
+      y += 30; g.fillStyle = '#E4E0DA'; g.fillRect(M, y, CW, 2); y += 10;
+    }
+    function thanh(p, x, w) {
+      var b = p.buoc, gap = 6, sw = (w - 4 * gap) / 5, h = 15, x0 = x;
+      if (b === 0) { g.fillStyle = '#4B5563'; g.beginPath(); g.arc(x + 7, y + h / 2, 7, 0, 7); g.fill(); x0 = x + 20; sw = (w - 20 - 4 * gap) / 5; }
+      for (var i = 0; i < 5; i++) { g.fillStyle = b != null && i < b ? TD_MAU[b] : '#D3CFC8'; g.fillRect(x0 + i * (sw + gap), y, sw, h); }
+      y += h + 22;
+      f(18); g.fillStyle = '#1E2230'; g.fillText(b == null ? 'Đăng ký – chưa cập nhật bước' : TD_TEN[b], x, y);
+      if (b != null) { f(18, true); g.fillStyle = TD_MAUCHU[b]; var pt = b * 20 + '%'; g.fillText(pt, x + w - g.measureText(pt).width, y); }
+    }
+    moTrang();
+    // Đầu trang
+    f(40, true); g.fillStyle = '#1E2230'; g.fillText('TIẾN ĐỘ DỰ ÁN – ' + nppTen(D.ten).toUpperCase(), M, y + 36);
+    f(20, true); var bw = g.measureText('SÔNG GIANH').width + 32; g.fillStyle = '#D7232E'; g.fillRect(M + CW - bw, y + 6, bw, 42); g.fillStyle = '#fff'; g.fillText('SÔNG GIANH', M + CW - bw + 16, y + 34);
+    f(21); g.fillStyle = '#5F6368'; g.fillText('Kênh Công nghiệp · Xi măng Sông Gianh miền Trung · Ngày xuất ' + D.ngX, M, y + 72);
+    y += 88; g.fillStyle = '#D7232E'; g.fillRect(M, y, CW, 5); y += 40;
+    f(23, true); g.fillStyle = '#1E2230'; var t1 = D.ds.length + ' dự án'; g.fillText(t1, M, y); var w1 = g.measureText(t1).width;
+    f(23); g.fillText(' · đang cung ứng ' + D.dem[5] + ' · đang xúc tiến ' + (D.ds.length - D.dem[5]), M + w1, y); y += 22;
+    var ow = (CW - 5 * 12) / 6;
+    TD_NGAN.forEach(function (t, i) {
+      var x = M + i * (ow + 12); g.fillStyle = '#E4E0DA'; g.fillRect(x, y, ow, 92); g.fillStyle = '#fff'; g.fillRect(x + 2, y + 2, ow - 4, 88);
+      g.fillStyle = TD_MAU[i]; g.fillRect(x, y, ow, 7);
+      g.fillStyle = '#1E2230'; f(34, true); var s = String(D.dem[i]); g.fillText(s, x + (ow - g.measureText(s).width) / 2, y + 50);
+      f(18); g.fillText(t, x + (ow - g.measureText(t).width) / 2, y + 78);
+    });
+    y += 122; dauBang();
+    D.ds.forEach(function (o) {
+      f(22, true); var l0 = catDong(o.x.ten, cot[0].w); f(17); var l0b = o.kh ? catDong(o.kh, cot[0].w) : [];
+      f(17); var l1b = catDong(o.x.loaiCT, cot[1].w); f(21); var l1 = catDong(o.x.tinh, cot[1].w), l2 = catDong(o.x.nv || '', cot[2].w);
+      f(16); var l3 = catDong(nppNgayBuoc(o.p, true), cot[3].w);
+      var cao = Math.max(l0.length * 28 + l0b.length * 22, l1.length * 27 + l1b.length * 22, l2.length * 27, 62 + l3.length * 21) + 24;
+      if (y + cao > H - M - 30) { moTrang(); dauBang(); }
+      var y0 = y + 26;
+      f(22, true); g.fillStyle = '#1E2230'; l0.forEach(function (s, i) { g.fillText(s, M, y0 + i * 28); });
+      f(17); g.fillStyle = '#5F6368'; l0b.forEach(function (s, i) { g.fillText(s, M, y0 + l0.length * 28 + i * 22 - 4); });
+      f(21); g.fillStyle = '#1E2230'; l1.forEach(function (s, i) { g.fillText(s, M + cot[1].x, y0 + i * 27); });
+      f(17); g.fillStyle = '#5F6368'; l1b.forEach(function (s, i) { g.fillText(s, M + cot[1].x, y0 + l1.length * 27 + i * 22 - 4); });
+      f(21); g.fillStyle = '#1E2230'; l2.forEach(function (s, i) { g.fillText(s, M + cot[2].x, y0 + i * 27); });
+      var yLuu = y; y = y + 12; thanh(o.p, M + cot[3].x, cot[3].w);
+      f(16); g.fillStyle = '#5F6368'; l3.forEach(function (s, i) { g.fillText(s, M + cot[3].x, y + 24 + i * 21); });
+      y = yLuu + cao; g.fillStyle = '#E4E0DA'; g.fillRect(M, y - 2, CW, 2);
+    });
+    f(16); var lc = catDong(D.chuThich, CW);
+    if (y + 30 + lc.length * 22 > H - M - 30) moTrang();
+    y += 18; g.fillStyle = '#E4E0DA'; g.fillRect(M, y, CW, 2); g.fillStyle = '#5F6368';
+    lc.forEach(function (s, i) { g.fillText(s, M, y + 28 + i * 22); });
+    trang.forEach(function (cv, i) { var gg = cv.getContext('2d'); gg.font = '16px ' + SER; gg.fillStyle = '#8A8F98'; var s = 'Trang ' + (i + 1) + '/' + trang.length; gg.fillText(s, W - M - gg.measureText(s).width, H - 40); });
+    return trang;
+  }
+  /** Ghép các trang ảnh JPEG thành file PDF A4 (tự viết, không cần thư viện). */
+  function nppPDFFile(trang) {
+    var phan = [], dai = 0, viTri = [];
+    function them(x) { var b = typeof x === 'string' ? new TextEncoder().encode(x) : x; phan.push(b); dai += b.length; }
+    function obj(n, ruot) { viTri[n] = dai; them(n + ' 0 obj\n'); ruot(); them('\nendobj\n'); }
+    var n = trang.length, kids = [];
+    for (var i = 0; i < n; i++) kids.push((3 + i * 3) + ' 0 R');
+    them('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    obj(1, function () { them('<< /Type /Catalog /Pages 2 0 R >>'); });
+    obj(2, function () { them('<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>'); });
+    trang.forEach(function (cv, i) {
+      var p = 3 + i * 3, b64 = cv.toDataURL('image/jpeg', 0.85).split(',')[1], bin = atob(b64), jpg = new Uint8Array(bin.length);
+      for (var k = 0; k < bin.length; k++) jpg[k] = bin.charCodeAt(k);
+      var nd = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+      obj(p, function () { them('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ' + (p + 1) + ' 0 R >> >> /Contents ' + (p + 2) + ' 0 R >>'); });
+      obj(p + 1, function () { them('<< /Type /XObject /Subtype /Image /Width ' + cv.width + ' /Height ' + cv.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>\nstream\n'); them(jpg); them('\nendstream'); });
+      obj(p + 2, function () { them('<< /Length ' + nd.length + ' >>\nstream\n' + nd + '\nendstream'); });
+    });
+    var xref = dai, tong = 3 + n * 3, s = 'xref\n0 ' + tong + '\n0000000000 65535 f \n';
+    for (var j = 1; j < tong; j++) s += ('000000000' + viTri[j]).slice(-10) + ' 00000 n \n';
+    them(s + 'trailer\n<< /Size ' + tong + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF');
+    return new Blob(phan, { type: 'application/pdf' });
+  }
+  function nppZaloTB(h) { var e = document.getElementById('nppZaloTB'); if (e) { e.innerHTML = h; e.style.display = h ? 'block' : 'none'; } }
+  function nppGuiZalo() {
+    if (!NPP.npp) return;
+    var D = nppPDFDuLieu(), ten = 'Tien do du an - ' + nppKhongDau(nppTen(D.ten)).toUpperCase() + ' - ' + D.ngX.replace(/\//g, '-') + '.pdf', file, blob;
+    try { blob = nppPDFFile(nppPDFVe(D)); file = new File([blob], ten, { type: 'application/pdf' }); }
+    catch (e) { nppZaloTB('<b style="color:#A8141D">Không tạo được file PDF:</b> ' + nppEsc((e && e.message) || e) + '. Anh dùng nút In / Lưu PDF rồi gửi file qua Zalo.'); return; }
+    var taiVe = function () {
+      var a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = ten; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+      nppZaloTB('✅ Đã tải file <b>' + nppEsc(ten) + '</b> (' + Math.round(blob.size / 1024) + ' KB).<br>Mở <b>Zalo</b> → chọn nhóm / người của NPP <b>' + nppEsc(nppTen(D.ten)) + '</b> → kéo file vào khung chat (hoặc bấm 📎 đính kèm) → kiểm tra rồi bấm gửi.');
+    };
+    var dienThoai = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+    if (dienThoai && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: ten }).then(function () {
+        nppZaloTB('✅ Đã mở bảng chia sẻ file <b>' + nppEsc(ten) + '</b>. Nhớ kiểm tra đúng người nhận trong Zalo trước khi gửi.');
+      }).catch(function (e) { if (e && e.name === 'AbortError') nppZaloTB(''); else taiVe(); });
+    } else taiVe();
   }
   /* --- Chỉ tiêu chiết khấu NPP --- */
   function ckKy(c) { return c.ky === 'nam' ? 'năm ' + c.kyMa : c.ky === 'quy' ? 'quý ' + c.kyMa.slice(-1) + '/' + c.kyMa.slice(0, 4) : 'tháng ' + c.kyMa.slice(5) + '/' + c.kyMa.slice(0, 4); }
