@@ -868,13 +868,18 @@
   }
   /** Số NPP KHÁC (không tên) đang bán Sông Gianh / đã đăng ký vào dự án – dùng khi lọc 1 NPP và trong PDF gửi NPP. */
   function nppKhacTxt(x, ten) {
-    var k = String(ten || '').toLowerCase(), khac = function (a) { return a.filter(function (t) { return nppTen(t).toLowerCase() !== k; }).length; };
-    var b = khac(x.ban || []), d = khac(x.dk || []);
-    if (b && d) return 'Còn ' + b + ' NPP khác đang bán · ' + d + ' NPP khác đã đăng ký';
-    if (b) return 'Còn ' + b + ' nhà phân phối khác đang bán vào dự án này';
-    if (d) return 'Còn ' + d + ' nhà phân phối khác đã đăng ký';
+    var k = String(ten || '').toLowerCase(), khac = function (a) { return a.filter(function (t) { return nppTen(t).toLowerCase() !== k; }); };
+    // Q: ghi "(khác nhà thầu)" khi mọi NPP khác trong nhóm đều đã ghi nhà thầu và khác nhà thầu của NPP này
+    var minh = (x.td || []).filter(function (p) { return nppTen(p.ten).toLowerCase() === k; })[0], ntM = minh && minh.nt ? nppChuan(minh.nt) : '';
+    var nt = function (t) { var p = (x.td || []).filter(function (q) { return q.ten === t; })[0]; return p && p.nt ? nppChuan(p.nt) : ''; };
+    var ghi = function (a) { return ntM && a.length && a.every(function (t) { return nt(t) && nt(t) !== ntM; }) ? ' (khác nhà thầu)' : ''; };
+    var bA = khac(x.ban || []), dA = khac(x.dk || []), b = bA.length, d = dA.length;
+    if (b && d) return 'Còn ' + b + ' NPP khác đang bán' + ghi(bA) + ' · ' + d + ' NPP khác đã đăng ký' + ghi(dA);
+    if (b) return 'Còn ' + b + ' nhà phân phối khác đang bán vào dự án này' + ghi(bA);
+    if (d) return 'Còn ' + d + ' nhà phân phối khác đã đăng ký' + ghi(dA);
     return '';
   }
+  function nppChuan(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim(); }
   function nppLoc(ds, boTP) {
     var q = NPP.tim.trim().toLowerCase(), tu = NPP.tu === '' ? null : Number(NPP.tu), den = NPP.den === '' ? null : Number(NPP.den);
     return ds.filter(function (x) {
@@ -925,7 +930,7 @@
       '<button class="' + (NPP.them === 'thieu' ? 'chon' : '') + '" onclick="NPP.them=\'thieu\';NPP.soHien=30;NPP.veLai()">⚠ Thiếu số liệu sản lượng tháng này (' + demT(function (x) { return x.them && x.them.thieuSL; }) + ')</button>' +
       '<button class="' + (NPP.them === 'khong' ? 'chon' : '') + '" onclick="NPP.them=\'khong\';NPP.soHien=30;NPP.veLai()">⚠ Không nhận hàng SG (' + demT(function (x) { return nppCanh(x, NPP.npp); }) + ')</button>' +
       [1, 2, 3].map(function (n) { return '<button class="' + (NPP.them === 'k' + n ? 'chon' : '') + '" style="color:' + KN_MAU[n].c + (KN_MAU[n].n ? ';background:' + (NPP.them === 'k' + n ? '' : KN_MAU[n].n) : '') + '" onclick="NPP.them=\'k' + n + '\';NPP.soHien=30;NPP.veLai()">' + n + ' tháng (' + demT(function (x) { return nppCanh(x, NPP.npp) === n; }) + ')</button>'; }).join('') +
-      '<button class="' + (NPP.them === 'chao' ? 'chon' : '') + '" onclick="NPP.them=\'chao\';NPP.soHien=30;NPP.veLai()">⚖ Nhiều NPP cùng chào giá (' + demT(function (x) { return x.them && x.them.cungChao && x.them.cungChao.length; }) + ')</button></div>';
+      '<button class="' + (NPP.them === 'chao' ? 'chon' : '') + '" onclick="NPP.them=\'chao\';NPP.soHien=30;NPP.veLai()">⚖ Báo giá trùng nhà thầu (' + demT(function (x) { return x.them && x.them.cungChao && x.them.cungChao.length; }) + ')</button></div>';
     // Lọc thị phần Sông Gianh từ … % đến … %
     var chonTP = function (a, b) { return String(NPP.tu) === String(a) && String(NPP.den) === String(b) ? 'chon' : ''; };
     h += '<div class="npp-loc"><span class="nhan">Thị phần SG từ</span><input type="number" min="0" max="100" inputmode="numeric" value="' + nppEsc(NPP.tu) + '" onchange="NPP.tu=this.value===\'\'?\'\':String(Math.max(0,Math.min(100,+this.value)));NPP.soHien=30;NPP.veLai()">' +
@@ -956,7 +961,7 @@
   /** Cửa sổ cập nhật nhà phân phối (không cần đến dự án). */
   function nppCapNhat(ma) {
     var x = nppTim(ma); if (!x) return; NPP.ma = ma; NPP.nhap = {};
-    (x.td || []).forEach(function (p) { NPP.nhap[p.ten] = { buoc: p.buoc, ngay: (p.ngay || []).slice(), cu: p.buoc, ls: p.ls || [] }; });
+    (x.td || []).forEach(function (p) { NPP.nhap[p.ten] = { buoc: p.buoc, ngay: (p.ngay || []).slice(), cu: p.buoc, ls: p.ls || [], nt: p.nt || '', cv: p.cv || '', gc: p.gc || '' }; });
     nppModal('<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="font-size:16px">' + nppEsc(x.ten) + '</b><button class="npp-nut" onclick="nppDong()">Đóng</button></div>' +
       '<div style="margin:4px 0 2px;color:#5F6368;font-size:12.5px">' + nppEsc(x.tinh) + ' · ' + nppEsc(x.loaiCT) + ' · ' + nppEsc(x.nv || '') + '</div>' + nppChip(x) +
       '<h4>🟩 NPP đang bán Sông Gianh vào dự án</h4><div style="font-size:12px;color:#5F6368;margin:-4px 0 4px">NPP chỉ bán xi măng đối thủ thì không tích ở đây.</div>' + nppNhom('nppBan', x.ban) +
@@ -973,7 +978,7 @@
     var ds = ban.concat(dk);
     if (!ds.length) { e.innerHTML = '<div style="font-size:12.5px;color:#5F6368">Chưa tích NPP nào ở hai mục trên.</div>'; return; }
     e.innerHTML = ds.map(function (t, k) {
-      var n = NPP.nhap[t] = NPP.nhap[t] || { buoc: null, ngay: [], cu: null, ls: [] };
+      var n = NPP.nhap[t] = NPP.nhap[t] || { buoc: null, ngay: [], cu: null, ls: [], nt: '', cv: '', gc: '' };
       var laBan = ban.indexOf(t) >= 0;
       if (n.daBan === undefined) n.daBan = n.cu === TD_CUOI;
       if (laBan && !n.daBan) { n.buoc = TD_CUOI; if (!n.ngay[TD_CUOI]) n.ngay[TD_CUOI] = hom; }       // vừa tích "đang bán" → B6
@@ -984,13 +989,38 @@
         '<div class="npp-buoc">' + TD_NGAN.map(function (s, i) { return '<button type="button" class="' + (n.buoc === i ? 'chon' : '') + '" style="' + (n.buoc === i ? 'background:' + TD_MAU[i] : '') + '" onclick="nppChonBuoc(' + k + ',' + i + ')">' + s + '</button>'; }).join('') + '</div>' +
         (n.buoc == null ? '<div style="font-size:12px;color:#5F6368">Chọn bước hiện tại của NPP này.</div>' :
           '<label style="font-size:12.5px">Ngày đạt ' + TD_NGAN[n.buoc] + ': <input type="date" max="' + hom + '" value="' + nppEsc(n.ngay[n.buoc] || '') + '" onchange="nppNgayTD(' + k + ',this.value)"></label>' +
-          '<div style="font-size:11.5px;color:#5F6368;margin-top:3px">' + nppNgayBuoc(p) + '</div>') +
+          '<div style="font-size:11.5px;color:#5F6368;margin-top:3px">' + nppNgayBuoc(p) + '</div>' + nppOPV(k, n)) +
         (n.cu != null && n.buoc != null && n.buoc < n.cu ? '<div class="npp-canh">Lùi bước: ' + TD_NGAN[n.cu] + ' → ' + TD_NGAN[n.buoc] + ' – sẽ ghi vào lịch sử.</div>' : '') +
         (n.buoc === TD_CUOI && ban.indexOf(t) < 0 ? '<div class="npp-canh" style="background:#E6F4EA;color:#157A32">Khi Lưu: chuyển sang "đang bán Sông Gianh".</div>' : '') +
         (n.ls && n.ls.length ? '<div style="font-size:11px;color:#5F6368;margin-top:4px">' + n.ls.map(nppEsc).join('<br>') + '</div>' : '') + '</div>';
     }).join('');
     NPP.dsTD = ds;
   }
+  /* Q (04/12): phạm vi NPP trong dự án – không bắt buộc */
+  var NPP_CV = ['Chủ đầu tư / Giám đốc', 'Chỉ huy trưởng', 'Phụ trách vật tư / Thủ kho', 'Kỹ sư / Giám sát', 'Kế toán / Mua hàng', 'Chủ / Quản lý trạm trộn', 'Khác'];
+  function nppLaTram(x) { return !!x && x.loai === 'Trạm trộn bê tông'; }
+  function nppOPV(k, n) {
+    var x = nppTim(NPP.ma), st = 'width:100%;box-sizing:border-box;border:1px solid #c9ccd6;border-radius:8px;padding:6px 8px;font-size:14px;font-family:inherit';
+    var o1 = nppLaTram(x)
+      ? '<label style="font-size:12.5px;display:block;margin-top:6px"><b>Chức vụ người nhận báo giá</b><select style="' + st + '" onchange="nppPV(' + k + ',\'cv\',this.value)"><option value="">– Chọn –</option>' +
+        NPP_CV.map(function (c) { return '<option' + (n.cv === c ? ' selected' : '') + '>' + nppEsc(c) + '</option>'; }).join('') + (n.cv && NPP_CV.indexOf(n.cv) < 0 ? '<option selected>' + nppEsc(n.cv) + '</option>' : '') + '</select></label>'
+      : '<label style="font-size:12.5px;display:block;margin-top:6px"><b>Đơn vị mua hàng / nhà thầu</b><input style="' + st + '" maxlength="120" placeholder="Tên doanh nghiệp, vd Công ty 68" value="' + nppEsc(n.nt) + '" oninput="nppPV(' + k + ',\'nt\',this.value)"></label>';
+    return o1 + '<label style="font-size:12.5px;display:block;margin-top:6px"><b>Ghi chú khác</b><input style="' + st + '" maxlength="300" placeholder="BQL, tư vấn, thí nghiệm, gói / đoạn tuyến…" value="' + nppEsc(n.gc) + '" oninput="nppPV(' + k + ',\'gc\',this.value)"></label>';
+  }
+  function nppPV(k, f, v) { var n = NPP.nhap[NPP.dsTD[k]]; if (n) n[f] = v; }
+  /** Dòng phạm vi trên Dashboard: "🏗 NPP · NT … · ghi chú"; B4 trở lên mà trống → nhắc bổ sung. */
+  function nppPVTxt(x, q) {
+    var laTram = nppLaTram(x), chinh = laTram ? (q.cv ? 'Người nhận BG: ' + q.cv : '') : (q.nt ? 'NT ' + q.nt : '');
+    return [chinh, q.gc].filter(String).join(' · ');
+  }
+  function nppPVHTML(x, q) {
+    var s = nppPVTxt(x, q), thieu = q.buoc != null && q.buoc >= 4 && !(nppLaTram(x) ? q.cv : q.nt);
+    if (!s && !thieu) return '';
+    return '<div style="font-size:12px;margin-top:2px">🏗 <b style="color:#1558C0">' + nppEsc(nppTen(q.ten)) + '</b>' + (s ? ' · <i>' + nppEsc(s) + '</i>' : '') +
+      (thieu ? ' · <span style="color:#A65E14;font-weight:bold">⚠ Cần bổ sung ' + (nppLaTram(x) ? 'chức vụ người nhận báo giá' : 'nhà thầu') + ' (đang ' + TD_NGAN[q.buoc] + ')</span>' : '') + '</div>';
+  }
+  /** NPP ten có đang báo giá trùng (cùng nhà thầu với NPP khác) không. */
+  function nppTrung(x, ten) { var k = nppTen(ten).toLowerCase(); return ((x.them && x.them.trung) || []).filter(function (g) { return g.npp.some(function (n) { return nppTen(n).toLowerCase() === k; }); })[0] || null; }
   function nppChonBuoc(k, i) {
     var t = NPP.dsTD[k], n = NPP.nhap[t], hn = new Date(), hom = hn.getFullYear() + '-' + ('0' + (hn.getMonth() + 1)).slice(-2) + '-' + ('0' + hn.getDate()).slice(-2);
     if (n.buoc != null && i < n.buoc) n.ngay = n.ngay.slice(0, i + 1);
@@ -1009,7 +1039,7 @@
   function nppLuu() {
     var x = nppTim(NPP.ma), b = document.getElementById('nppLuu'); b.disabled = true; b.textContent = 'Đang lưu…';
     var d = { ban: nppLay('nppBan'), dk: nppLay('nppDK'), td: {} };
-    d.ban.concat(d.dk).forEach(function (t) { var n = NPP.nhap && NPP.nhap[t]; if (n && n.buoc != null) d.td[t] = { buoc: n.buoc, ngay: [0, 1, 2, 3, 4, 5, 6].map(function (i) { return n.ngay[i] || ''; }) }; });
+    d.ban.concat(d.dk).forEach(function (t) { var n = NPP.nhap && NPP.nhap[t]; if (n && n.buoc != null) d.td[t] = { buoc: n.buoc, ngay: [0, 1, 2, 3, 4, 5, 6].map(function (i) { return n.ngay[i] || ''; }), nt: n.nt || '', cv: n.cv || '', gc: n.gc || '' }; });
     var c = document.getElementById('nppDaChuyen'); if (c) d.daChuyen = c.checked;
     nppGoi(x.ma, d);
   }
@@ -1115,7 +1145,9 @@
         d += '<div class="npp-tlbox" onclick="NPP.mo[\'' + maE + '\']=!NPP.mo[\'' + maE + '\'];NPP.veLai(true)" title="Bấm xem tiến độ từng NPP">' + nppThanh(hien1) + '</div>';
         if (x.td.length > 1 && !NPP.npp && f) d += '<div style="font-size:11.5px;color:#5F6368">Nhanh nhất: ' + nppEsc(nppTen(f.ten)) + ' · ' + x.td.length + ' NPP – bấm thanh để xem từng nhà</div>';
         d += x.td.filter(function (q) { return q.han && (!NPP.npp || nppTen(q.ten).toLowerCase() === NPP.npp.toLowerCase()); }).map(function (q) { return nppHanHTML(q, x.ma); }).join('');
-        if (x.them && x.them.cungChao && x.them.cungChao.length > 1) d += '<div style="font-size:11.5px;color:#7B3FBF;font-weight:bold;margin-top:2px">⚖ Nhiều NPP cùng chào giá (cách nhau ≤ 7 ngày): ' + nppEsc(x.them.cungChao.map(nppTen).join(', ')) + ' – xét theo cam kết 5c</div>';
+        d += x.td.filter(function (q) { return !NPP.npp || nppTen(q.ten).toLowerCase() === NPP.npp.toLowerCase(); }).map(function (q) { return nppPVHTML(x, q); }).join('');
+        ((x.them && x.them.trung) || []).filter(function (g) { return !NPP.npp || nppTrung(x, NPP.npp) === g; }).forEach(function (g) {
+          d += '<div style="font-size:12px;color:#D7232E;font-weight:bold;margin-top:2px">⚖ Báo giá trùng: ' + g.npp.length + ' NPP cùng báo giá cho nhà thầu ' + nppEsc(g.nt) + (NPP.npp ? '' : ' (' + nppEsc(g.npp.map(nppTen).join(', ')) + ')') + ' – xét theo cam kết 5c</div>'; });
         if (NPP.mo[x.ma]) d += '<div class="npp-ctn">' + x.td.filter(function (q) { return !NPP.npp || nppTen(q.ten).toLowerCase() === NPP.npp.toLowerCase(); }).sort(function (a, b) { return (b.buoc == null ? -1 : b.buoc) - (a.buoc == null ? -1 : a.buoc); }).map(function (q) {
           return '<div style="margin:3px 0 7px"><b>' + nppEsc(nppTen(q.ten)) + '</b><div class="npp-tlbox" style="cursor:default">' + nppThanh(q) + '</div><div style="font-size:11.5px;color:#5F6368">' + nppNgayBuoc(q) + '</div>' + (q.han ? '<div style="font-size:11.5px;color:' + (q.han.het ? '#D7232E' : '#7B3FBF') + '">' + nppEsc(nppHanTxt(q)) + '</div>' : '') + '</div>'; }).join('') + '</div>';
       }
@@ -1261,7 +1293,9 @@
   function nppPDFDuLieu() {
     var ten = NPP.npp, ds = nppLoc(NPP.ds).filter(function (x) { return nppVai(x, ten); }).map(function (x) {
       var p = nppTdCua(x, ten) || { ten: ten, buoc: nppVai(x, ten) === 'BAN' ? TD_CUOI : null, ngay: [] };
-      return { x: x, p: p, kh: nppKhacTxt(x, ten), tp: (x.them && x.them.tpPDF) || null, canh: nppCanh(x, ten) };
+      var pv = nppPVTxt(x, p), tr = nppTrung(x, ten);
+      return { x: x, p: p, kh: nppKhacTxt(x, ten), tp: (x.them && x.them.tpPDF) || null, canh: nppCanh(x, ten),
+        pv: pv ? (nppLaTram(x) ? pv : pv.replace(/^NT /, 'Nhà thầu: ')) : '', trung: tr ? '⚠ Có NPP khác đang báo giá trùng cho cùng nhà thầu' : '' };
     }).sort(function (a, b) { return (b.p.buoc == null ? -1 : b.p.buoc) - (a.p.buoc == null ? -1 : a.p.buoc) || a.x.ten.localeCompare(b.x.ten, 'vi'); });
     var hn = new Date(), ngX = ('0' + hn.getDate()).slice(-2) + '/' + ('0' + (hn.getMonth() + 1)).slice(-2) + '/' + hn.getFullYear();
     var dem = TD_NGAN.map(function (t, i) { return ds.filter(function (o) { return o.p.buoc === i; }).length; });
@@ -1284,7 +1318,8 @@
       '<div><b>' + ds.length + ' dự án</b> · đang cung ứng ' + dem[TD_CUOI] + ' · đang xúc tiến ' + (ds.length - dem[TD_CUOI]) + '</div>' +
       '<div class="o6">' + TD_NGAN.map(function (t, i) { return '<div style="border-top:4px solid ' + TD_MAU[i] + '"><b>' + dem[i] + '</b>' + t + '</div>'; }).join('') + '</div>' +
       '<table><tr><th style="width:31%">Dự án</th><th style="width:16%">Tỉnh · loại công trình</th><th style="width:17%">Nhân viên phụ trách</th><th>Tiến độ · thị phần</th></tr>' + ds.map(function (o) {
-        return '<tr><td><b>' + nppEsc(o.x.ten) + '</b>' + nppCanhHTML(o.canh, true) + (o.kh ? '<br><span class="ng">' + nppEsc(o.kh) + '</span>' : '') +
+        return '<tr><td><b>' + nppEsc(o.x.ten) + '</b>' + nppCanhHTML(o.canh, true) + (o.pv ? '<br><span class="ng">' + nppEsc(o.pv) + '</span>' : '') + (o.kh ? '<br><span class="ng">' + nppEsc(o.kh) + '</span>' : '') +
+          (o.trung ? '<br><span style="color:#D7232E;font-weight:bold;font-size:11.5px">' + nppEsc(o.trung) + '</span>' : '') +
           '</td><td>' + nppEsc(o.x.tinh) + '<br><span class="ng">' + nppEsc(o.x.loaiCT) + '</span></td><td style="white-space:nowrap">' + nppEsc(o.x.nv || '') + '</td><td><div class="npp-tlbox">' + nppThanh(o.p) + '</div><div class="ng">' + nppNgayBuoc(o.p, true) + '</div>' +
           (o.p.han ? '<div style="font-size:11.5px;font-weight:bold;color:' + (o.p.han.het ? '#D7232E' : '#7B3FBF') + '">' + nppEsc(nppHanTxt(o.p, true)) + '</div>' : '') + nppTpHTML(o.tp) + '</td></tr>'; }).join('') + '</table>' +
       '<div style="break-inside:avoid;page-break-inside:avoid"><div style="font-weight:bold;margin:16px 0 6px">CAM KẾT QUY ĐỊNH BÁN HÀNG</div><ol style="margin:0;padding-left:20px;font-size:13px">' + NPP_CAM_KET.map(function (c, i) { return '<li>' + nppEsc(c) + (i === 4 ? '<div style="margin-top:2px">' + NPP_CAM_KET_5.map(function (s) { return '<div style="padding-left:12px;text-indent:-12px">' + nppEsc(s) + '</div>'; }).join('') + '</div>' : '') + '</li>'; }).join('') + '</ol></div>' +
@@ -1360,15 +1395,16 @@
     });
     y += 122; dauBang();
     D.ds.forEach(function (o) {
-      f(22, true); var l0 = catDong(o.x.ten, cot[0].w); f(17, true); var lC = o.canh ? catDong(nppCanhTxt(o.canh), cot[0].w - 10) : []; f(17); var l0b = o.kh ? catDong(o.kh, cot[0].w) : [];
+      f(22, true); var l0 = catDong(o.x.ten, cot[0].w); f(17, true); var lC = o.canh ? catDong(nppCanhTxt(o.canh), cot[0].w - 10) : []; f(17); var l0b = (o.pv ? catDong(o.pv, cot[0].w) : []).concat(o.kh ? catDong(o.kh, cot[0].w) : []); f(17, true); var lT = o.trung ? catDong(o.trung, cot[0].w) : [];
       f(17); var l1b = catDong(o.x.loaiCT, cot[1].w); f(21); var l1 = catDong(o.x.tinh, cot[1].w), l2 = catDong(o.x.nv || '', cot[2].w);
       f(16); var l3 = catDong(nppNgayBuoc(o.p, true), cot[3].w); f(16, true); var lH = o.p.han ? catDong(nppHanTxt(o.p, true), cot[3].w) : [];
-      var cao = Math.max(l0.length * 28 + lC.length * 22 + l0b.length * 22, l1.length * 27 + l1b.length * 22, l2.length * 27, 62 + (l3.length + lH.length) * 21 + 44) + 24;
+      var cao = Math.max(l0.length * 28 + lC.length * 22 + l0b.length * 22 + lT.length * 22, l1.length * 27 + l1b.length * 22, l2.length * 27, 62 + (l3.length + lH.length) * 21 + 44) + 24;
       if (y + cao > DAY) { moTrang(); dauBang(); }
       var y0 = y + 26, yy = y0;
       f(22, true); g.fillStyle = '#1E2230'; l0.forEach(function (s, i) { g.fillText(s, M, yy + i * 28); }); yy += l0.length * 28 - 4;
       if (lC.length) { var km = KN_MAU[o.canh]; if (km.n) { g.fillStyle = km.n; g.fillRect(M - 4, yy - 17, cot[0].w + 4, lC.length * 22 + 6); } f(17, true); g.fillStyle = km.c; lC.forEach(function (s, i) { g.fillText(s, M, yy + i * 22); }); yy += lC.length * 22; }
-      f(17); g.fillStyle = '#5F6368'; l0b.forEach(function (s, i) { g.fillText(s, M, yy + i * 22); });
+      f(17); g.fillStyle = '#5F6368'; l0b.forEach(function (s, i) { g.fillText(s, M, yy + i * 22); }); yy += l0b.length * 22;
+      f(17, true); g.fillStyle = '#D7232E'; lT.forEach(function (s, i) { g.fillText(s, M, yy + i * 22); });
       f(21); g.fillStyle = '#1E2230'; l1.forEach(function (s, i) { g.fillText(s, M + cot[1].x, y0 + i * 27); });
       f(17); g.fillStyle = '#5F6368'; l1b.forEach(function (s, i) { g.fillText(s, M + cot[1].x, y0 + l1.length * 27 + i * 22 - 4); });
       f(21); g.fillStyle = '#1E2230'; l2.forEach(function (s, i) { g.fillText(s, M + cot[2].x, y0 + i * 27); });
