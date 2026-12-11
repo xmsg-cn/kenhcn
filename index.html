@@ -759,9 +759,9 @@
   /* ===== NHÀ PHÂN PHỐI THEO DỰ ÁN (Việc 3) + CHỈ TIÊU CHIẾT KHẤU NPP (Việc 1) – dùng chung Dashboard quản lý / Dashboard của tôi ===== */
   var NPP = { moTD: {}, ds: [], dsNPP: [], dmKH3: null, them: 'tat', laNV: false, tenNV: '', loc: 'tat', tim: '', nv: '', npp: '', vai: 'tat', soHien: 30, veLai: null, ma: null,
     buoc: 'tat', tu: '', den: '', mo: {}, nhap: null, sauDong: null };
-  /* Tiến độ xúc tiến NPP (04/12 – 6 bước): 0 Đã gửi HSNL · B1 Trình hồ sơ · B2 Test mẫu · B3 Phê duyệt Sông Gianh · B4 Thông báo giá · B5 Đã ký hợp đồng · B6 Cung ứng (= đang bán). Mỗi bước ≈ 16,7%. */
-  var TD_TEN = ['Đã gửi hồ sơ năng lực', 'B1 Trình hồ sơ', 'B2 Test mẫu', 'B3 Phê duyệt Sông Gianh', 'B4 Thông báo giá', 'B5 Đã ký hợp đồng', 'B6 Cung ứng'];
-  var TD_NGAN = ['Đã gửi HSNL', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6'];
+  /* Tiến độ xúc tiến NPP (04/12 – 6 bước; 08/12 mốc 0 đổi tên): 0 Đã đăng ký · B1 Trình hồ sơ · B2 Test mẫu · B3 Phê duyệt Sông Gianh · B4 Thông báo giá · B5 Đã ký hợp đồng · B6 Cung ứng (= đang bán). Mỗi bước ≈ 16,7%. */
+  var TD_TEN = ['Đã đăng ký', 'B1 Trình hồ sơ', 'B2 Test mẫu', 'B3 Phê duyệt Sông Gianh', 'B4 Thông báo giá', 'B5 Đã ký hợp đồng', 'B6 Cung ứng'];
+  var TD_NGAN = ['Đã đăng ký', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6'];
   var TD_MAU = ['#6B7280', '#F29B38', '#D9640B', '#E5A800', '#7B3FBF', '#1558C0', '#157A32'];
   var TD_MAUCHU = ['#4B5563', '#B86A12', '#B04E05', '#8A6500', '#7B3FBF', '#1558C0', '#157A32'];
   var TD_CUOI = 6;
@@ -770,31 +770,42 @@
   var KN_MAU = [null, { c: '#C2410C', n: '' }, { c: '#D7232E', n: '' }, { c: '#8B0000', n: '#FDECEC' }];
   function nppCanhTxt(n) { return '⚠ Trạm/dự án ' + n + ' tháng không nhận hàng Sông Gianh'; }
   function nppCanhHTML(n, nho) { if (!n) return ''; var m = KN_MAU[n]; return '<div class="npp-cam" style="color:' + m.c + (m.n ? ';background:' + m.n + ';border-radius:6px;padding:2px 6px;display:inline-block' : '') + (nho ? ';font-size:11.5px' : '') + '">' + nppCanhTxt(n) + '</div>'; }
-  /* O (04/12): hạn bảo hộ (B4) / hạn cung ứng (B5) – 30 ngày + gia hạn */
-  /** File xuất (PDF NPP + PDF Leadership, 05/12): chưa có văn bản thời hạn bảo hộ → chỉ ghi số ngày đã qua, không ghi hạn. */
-  function nppSoNgayTxt(q) {
-    var b = q && q.buoc, d = b === 4 || b === 5 ? (q.ngay || [])[b] : '';
-    if (!d) return '';
-    var p = String(d).split('-').map(Number), hn = new Date(), n = Math.max(0, Math.round((Date.UTC(hn.getFullYear(), hn.getMonth(), hn.getDate()) - Date.UTC(p[0], p[1] - 1, p[2])) / 864e5));
-    return b === 4 ? 'Đã báo giá ' + n + ' ngày, chưa ký HĐ' : 'Đã ký HĐ ' + n + ' ngày, chưa cung ứng';
+  /* U (08/12) + Z (11/12): mọi bước Đã đăng ký → B5 đếm số ngày ở bước hiện tại. Bảo hộ + gia hạn CHỈ ở B3, B4, B5: đủ 30 ngày → "Cần gia hạn" (chỉ trên màn hình, file xuất chỉ ghi số ngày).
+     Đã đăng ký, B1, B2: chỉ hiện số ngày để theo dõi, không "Cần gia hạn", không nút gia hạn.
+     Gia hạn (quản lý / sales phụ trách) → đếm lại từ ngày gia hạn, ghi "gia hạn lần x". */
+  var TD_DEM = ['Đã đăng ký', 'Trình hồ sơ', 'Đã test mẫu', 'Đã phê duyệt', 'Đã báo giá', 'Đã ký HĐ'], TD_HAN_NGAY = 30;
+  function nppSoNgay(d) { var p = String(d).split('-').map(Number), hn = new Date(); return Math.max(0, Math.round((Date.UTC(hn.getFullYear(), hn.getMonth(), hn.getDate()) - Date.UTC(p[0], p[1] - 1, p[2])) / 864e5)); }
+  function nppDem(q) {
+    var h = q && q.han; if (!h || !h.bd || h.b == null || h.b > 5) return null;
+    var n = nppSoNgay(h.bd); return { b: h.b, n: n, lan: Number(h.lan) || 0, bh: h.b >= 3, can: h.b >= 3 && n >= TD_HAN_NGAY };
   }
-  function nppHanTxt(q, pdf) {
-    if (pdf) return nppSoNgayTxt(q);
-    var h = q && q.han; if (!h || !h.den) return '';
-    var nhan = h.loai === 'bh' ? 'Bảo hộ' : 'Hạn cung ứng', d = h.den.split('-').reverse().join('/');
-    return h.het ? nhan + ': ' + (pdf ? 'Đã hết hạn' : 'Hết hạn') + ' (' + d + ')' : nhan + ' đến ' + d + (h.gh && !pdf ? ' (đã gia hạn ' + h.gh + ' ngày)' : '');
+  function nppSoNgayTxt(q) {
+    var d = nppDem(q); if (!d) return '';
+    return TD_DEM[d.b] + ' ' + d.n + ' ngày' + (d.b === 4 ? ', chưa ký HĐ' : d.b === 5 ? ', chưa cung ứng' : '') + (d.lan ? ' (gia hạn lần ' + d.lan + ')' : '');
+  }
+  function nppCanGH(q) { var d = nppDem(q); return !!(d && d.can); }
+  function nppHanTxt(q, pdf) { var s = nppSoNgayTxt(q); return !s || pdf ? s : s + (nppCanGH(q) ? ' · Cần gia hạn' : ''); }
+  function nppMauHan(q) { return nppCanGH(q) ? '#D7232E;font-weight:bold' : '#7B3FBF'; }
+  function nppQuyenGH(x) { return !NPP.laNV || (x && nppLaPT(x)); }
+  function nppNutGH(ma, q) {
+    var c = nppCanGH(q);
+    return ' <button class="npp-nut" style="padding:1px 7px;font-size:11.5px' + (c ? ';border-color:#D7232E;color:#D7232E;font-weight:bold' : ';opacity:.45;cursor:not-allowed') + '"' +
+      (c ? '' : ' disabled title="Đủ ' + TD_HAN_NGAY + ' ngày ở bước hiện tại mới gia hạn được"') +
+      ' onclick="event.stopPropagation();nppGiaHan(\'' + nppEsc(ma) + '\',\'' + nppEsc(String(q.ten).replace(/'/g, '')) + '\')">Gia hạn</button>';
   }
   function nppHanHTML(q, ma) {
     var s = nppHanTxt(q); if (!s) return '';
-    return '<div style="font-size:11.5px;margin-top:2px;color:' + (q.han.het ? '#D7232E;font-weight:bold' : '#7B3FBF') + '">⏳ ' + nppEsc(nppTen(q.ten)) + ' · ' + nppEsc(s) +
-      (!NPP.laNV ? ' <button class="npp-nut" style="padding:1px 7px;font-size:11.5px" onclick="event.stopPropagation();nppGiaHan(\'' + nppEsc(ma) + '\',\'' + nppEsc(String(q.ten).replace(/'/g, '')) + '\')">Gia hạn +30 ngày</button>' : '') + '</div>';
+    return '<div style="font-size:11.5px;margin-top:2px;color:' + nppMauHan(q) + '">' + (nppCanGH(q) ? '⚠ ' : '⏳ ') + nppEsc(nppTen(q.ten)) + ' · ' + nppEsc(s) +
+      (nppQuyenGH(nppTim(ma)) && q.han.b >= 3 ? nppNutGH(ma, q) : '') + '</div>';
   }
   function nppGiaHan(ma, ten) {
-    var x = nppTim(ma), q = x && (x.td || []).filter(function (p) { return p.ten === ten; })[0]; if (!q || !q.han) return;
-    if (!confirm('Gia hạn ' + (q.han.loai === 'bh' ? 'bảo hộ' : 'cung ứng') + ' thêm 30 ngày cho ' + nppTen(ten) + ' tại "' + x.ten + '"?\n(Chỉ gia hạn khi đã nhận thư/email đề nghị của NPP trước hạn.)')) return;
+    var x = nppTim(ma), q = x && (x.td || []).filter(function (p) { return p.ten === ten; })[0], d = nppDem(q); if (!d) return;
+    if (!d.bh) { alert('Chỉ gia hạn ở B3 Phê duyệt, B4 Báo giá, B5 Ký hợp đồng.'); return; }
+    if (!d.can) { alert('Mới ' + d.n + ' ngày ở bước hiện tại – đủ ' + TD_HAN_NGAY + ' ngày mới gia hạn được.'); return; }
+    if (!confirm('Gia hạn cho ' + nppTen(ten) + ' tại "' + x.ten + '"?\nHiện: ' + nppSoNgayTxt(q) + '.\nSau khi gia hạn (lần ' + (d.lan + 1) + '), số ngày đếm lại từ hôm nay.\n(Gia hạn sau khi đã làm việc lại với NPP.)')) return;
     goi('giaHanNPP', NPP.token(), ma, ten).then(function (r) {
       x.td = r.td; NPP.veLai(true);
-      var m = 'Đã gia hạn ' + nppTen(ten) + ': ' + nppHanTxt((r.td || []).filter(function (p) { return p.ten === ten; })[0]);
+      var m = 'Đã gia hạn ' + nppTen(ten) + ': ' + nppSoNgayTxt((r.td || []).filter(function (p) { return p.ten === ten; })[0]);
       if (typeof thongBao === 'function') thongBao(m); else if (typeof toast === 'function') toast(m);
     }).catch(function (e) { alert((e && e.message) || e); });
   }
@@ -977,7 +988,7 @@
       '<div style="margin:4px 0 2px;color:#5F6368;font-size:12.5px">' + nppEsc(x.tinh) + ' · ' + nppEsc(x.loaiCT) + ' · ' + nppEsc(x.nv || '') + '</div>' + nppChip(x) +
       '<h4>🟩 NPP đang bán Sông Gianh vào dự án</h4><div style="font-size:12px;color:#5F6368;margin:-4px 0 4px">NPP chỉ bán xi măng đối thủ thì không tích ở đây.</div>' + nppNhom('nppBan', x.ban) +
       '<h4>🟦 NPP đăng ký bán (đang xúc tiến)</h4>' + nppNhom('nppDK', x.dk) +
-      '<h4>📈 Tiến độ xúc tiến từng NPP</h4><div id="nppTD"></div><div style="font-size:12px;color:#5F6368;margin-top:4px">Chọn B6 Cung ứng → khi Lưu, NPP tự chuyển sang "đang bán Sông Gianh" (ô xanh lá). Hạ bước của NPP đang bán → về "đăng ký". B4 = đã gửi thông báo giá (bảo hộ 30 ngày); B5 = đã ký hợp đồng (30 ngày phải cung ứng). Lùi bước được – hệ thống ghi lịch sử (ai, lúc nào).</div>' +
+      '<h4>📈 Tiến độ xúc tiến từng NPP</h4><div id="nppTD"></div><div style="font-size:12px;color:#5F6368;margin-top:4px">Chọn B6 Cung ứng → khi Lưu, NPP tự chuyển sang "đang bán Sông Gianh" (ô xanh lá). Hạ bước của NPP đang bán → về "đăng ký". Mỗi bước (Đã đăng ký → B5) đếm số ngày từ ngày đạt bước. Đã đăng ký, B1, B2 chỉ để theo dõi; từ B3 Phê duyệt đến B5 được bảo hộ 30 ngày – đủ 30 ngày hiện "Cần gia hạn", sales làm việc lại với NPP rồi bấm Gia hạn, số ngày đếm lại từ đầu (ghi "gia hạn lần x"). Lùi bước được – hệ thống ghi lịch sử (ai, lúc nào).</div>' +
       (nppLaPT(x) ? '<h4>🟨 Chuyển thông tin</h4><label><input type="checkbox" id="nppDaChuyen"' + (x.ngayChuyen ? ' checked' : '') + '>Đã chuyển thông tin dự án cho đối tác' + (x.ngayChuyen ? ' (' + nppEsc(x.ngayChuyen.split('-').reverse().join('/')) + ')' : '') + '</label>' : '') +
       '<div class="npp-hang"><button onclick="nppDong()">Hủy</button><button class="chinh" id="nppLuu" onclick="nppLuu()">Lưu</button></div>');
     nppVeTD();
@@ -1145,8 +1156,9 @@
     for (var i = 0; i < 6; i++) s += '<span' + (b != null && i < b ? ' style="background:' + TD_MAU[b] + '"' : '') + '></span>';
     var pv = nppPVTxt(x, q), thieu = b != null && b >= 4 && !(nppLaTram(x) ? q.cv : q.nt), han = nppHanTxt(q, inn);
     var ct = [pv ? '<i>' + nppEsc(pv) + '</i>' : '',
-      han ? '<span style="color:' + (q.han.het ? '#D7232E;font-weight:bold' : '#7B3FBF') + '">⏳ ' + nppEsc(han) + '</span>' +
-        (!inn && !NPP.laNV ? ' <button class="npp-nut" style="padding:1px 7px;font-size:11.5px" onclick="event.stopPropagation();nppGiaHan(\'' + nppEsc(x.ma) + '\',\'' + nppEsc(String(q.ten).replace(/'/g, '')) + '\')">Gia hạn +30 ngày</button>' : '') : '',
+      han ? '<span style="color:' + (inn ? '#7B3FBF' : nppMauHan(q)) + '">' + (!inn && nppCanGH(q) ? '⚠ ' : '⏳ ') + nppEsc(han) + '</span>' +
+        (!inn && nppQuyenGH(x) && q.han && q.han.b >= 3 ? nppNutGH(x.ma, q) : '') : '',
+      nppCungPD(x, q.ten) ? '<span style="color:#1558C0;font-weight:bold">ℹ ' + nppEsc(nppCungPDTxt(nppCungPD(x, q.ten))) + '</span>' : '',
       thieu && !inn ? '<span style="color:#A65E14;font-weight:bold">⚠ Cần bổ sung ' + (nppLaTram(x) ? 'chức vụ người nhận BG' : 'nhà thầu') + '</span>' : ''].filter(String).join(' · ');
     return '<div class="npp-n" title="' + nppEsc(nppNgayBuoc(q)) + '"><span class="t">' + nppEsc(nppTen(q.ten)) + '</span><div class="tl6">' + s + '</div>' +
       '<span class="bc">' + (b == null ? '<span style="color:#5F6368">Chưa cập nhật bước</span>' : '<b style="color:' + TD_MAUCHU[b] + '">' + nppEsc(TD_TEN[b]) + '</b> ' + tdPT(b) + '%') + '</span><span class="pv">' + ct + '</span></div>';
@@ -1180,11 +1192,13 @@
         d += '<div class="npp-tlbox" onclick="NPP.mo[\'' + maE + '\']=!NPP.mo[\'' + maE + '\'];NPP.veLai(true)" title="Bấm xem tiến độ từng NPP">' + nppThanh(hien1) + '</div>';
         if (x.td.length > 1 && !NPP.npp && f) d += '<div style="font-size:11.5px;color:#5F6368">Nhanh nhất: ' + nppEsc(nppTen(f.ten)) + ' · ' + x.td.length + ' NPP – bấm thanh để xem từng nhà</div>';
         d += x.td.filter(function (q) { return q.han && (!NPP.npp || nppTen(q.ten).toLowerCase() === NPP.npp.toLowerCase()); }).map(function (q) { return nppHanHTML(q, x.ma); }).join('');
+        d += x.td.filter(function (q) { return (!NPP.npp || nppTen(q.ten).toLowerCase() === NPP.npp.toLowerCase()) && nppCungPD(x, q.ten); }).map(function (q) {
+          return '<div style="font-size:11.5px;margin-top:2px;color:#1558C0;font-weight:bold">ℹ ' + (NPP.npp ? '' : nppEsc(nppTen(q.ten)) + ': ') + nppEsc(nppCungPDTxt(nppCungPD(x, q.ten))) + '</div>'; }).join('');
         d += x.td.filter(function (q) { return !NPP.npp || nppTen(q.ten).toLowerCase() === NPP.npp.toLowerCase(); }).map(function (q) { return nppPVHTML(x, q); }).join('');
         ((x.them && x.them.trung) || []).filter(function (g) { return !NPP.npp || nppTrung(x, NPP.npp) === g; }).forEach(function (g) {
           d += '<div style="font-size:12px;color:#D7232E;font-weight:bold;margin-top:2px">⚖ Báo giá trùng: ' + g.npp.length + ' NPP cùng báo giá cho nhà thầu ' + nppEsc(g.nt) + (NPP.npp ? '' : ' (' + nppEsc(g.npp.map(nppTen).join(', ')) + ')') + ' – xét theo cam kết 5c</div>'; });
         if (NPP.mo[x.ma]) d += '<div class="npp-ctn">' + x.td.filter(function (q) { return !NPP.npp || nppTen(q.ten).toLowerCase() === NPP.npp.toLowerCase(); }).sort(function (a, b) { return (b.buoc == null ? -1 : b.buoc) - (a.buoc == null ? -1 : a.buoc); }).map(function (q) {
-          return '<div style="margin:3px 0 7px"><b>' + nppEsc(nppTen(q.ten)) + '</b><div class="npp-tlbox" style="cursor:default">' + nppThanh(q) + '</div><div style="font-size:11.5px;color:#5F6368">' + nppNgayBuoc(q) + '</div>' + (q.han ? '<div style="font-size:11.5px;color:' + (q.han.het ? '#D7232E' : '#7B3FBF') + '">' + nppEsc(nppHanTxt(q)) + '</div>' : '') + '</div>'; }).join('') + '</div>';
+          return '<div style="margin:3px 0 7px"><b>' + nppEsc(nppTen(q.ten)) + '</b><div class="npp-tlbox" style="cursor:default">' + nppThanh(q) + '</div><div style="font-size:11.5px;color:#5F6368">' + nppNgayBuoc(q) + '</div>' + (nppHanTxt(q) ? '<div style="font-size:11.5px;color:' + nppMauHan(q) + '">' + nppEsc(nppHanTxt(q)) + '</div>' : '') + '</div>'; }).join('') + '</div>';
       }
       d += t === null ? '<div class="npp-tp">Chưa có số liệu thị phần</div>' :
         '<div class="npp-tp" style="cursor:pointer" onclick="var e=document.getElementById(\'nppTP' + maE + '\');e.style.display=e.style.display===\'block\'?\'none\':\'block\'"><div style="display:flex;justify-content:space-between;gap:6px"><span>Thị phần SG ▾</span><b style="color:' + (t >= 50 ? '#2E6DB4' : '#5F6368') + '">' + t + '%</b></div>' +
@@ -1316,13 +1330,23 @@
   /* --- PDF tiến độ gửi nhà phân phối (29/11, bổ sung 03/12): chỉ NPP đang lọc; không tên NPP khác, nguồn, giá, sản lượng, hạng, ghi chú nội bộ.
      03/12: thêm thị phần SG % (không tên thương hiệu, không tấn) + nhãn BCN/NAP, cảnh báo không nhận hàng, cam kết, nội dung làm việc khác, ký 2 bên. --- */
   var NPP_CAM_KET = ['Cam kết tuân thủ các bước bán hàng vào dự án theo quy định của SCG.',
-    'Không bán vào các dự án chưa đăng ký, chưa được SCG ủy quyền.',
-    'Không dùng giá bán của dự án này để chào bán sang dự án khác.',
+    'Không bán vào các dự án chưa đăng ký, chưa được SCG ủy quyền. Nếu vi phạm, SCG có quyền tăng giá 20.000 đồng/tấn cho mỗi lần vi phạm đối với code giá đã dùng để bán vào dự án đó.',
+    'Không dùng giá bán của dự án này để chào bán sang dự án khác. Nếu vi phạm, SCG có quyền tăng giá 20.000 đồng/tấn cho mỗi lần vi phạm đối với code giá đó.',
     'Không tự ý hạ giá bán thấp hơn giá khuyến nghị của SCG khi chưa được SCG đồng ý.',
     'Bảo hộ dự án:'];
-  var NPP_CAM_KET_5 = ['a) NPP đã gửi thông báo giá cho dự án (B4) được SCG bảo hộ 30 ngày kể từ ngày gửi báo giá. Muốn gia hạn, NPP gửi thư hoặc email cho SCG trước khi hết hạn, mỗi lần gia hạn thêm 30 ngày; nếu không gia hạn, SCG có quyền bổ sung NPP khác vào dự án.',
-    'b) Sau khi ký hợp đồng với dự án (B5), trong 30 ngày, nếu dự án đã sử dụng xi măng mà NPP chưa cung ứng được xi măng Sông Gianh thì SCG có quyền bổ sung NPP khác. Gia hạn như khoản a.',
-    'c) Trường hợp nhiều NPP cùng hoàn thành các bước B1–B3 và cùng chào giá tại cùng thời điểm, SCG xem xét theo nguyên tắc công bằng về giá bán chung; các NPP phải tuân thủ.'];
+  /* Z (11/12): cam kết bản thực (bỏ nhãn "Đề xuất thực hiện"); mức 20.000 đ/tấn ở mục 2, 3 do anh Tùng chủ động đưa vào. */
+  var NPP_CAM_KET_5 = ['a) Các bước Đăng ký, B1 Trình hồ sơ và B2 Test mẫu là quá trình chuẩn bị của NPP, đồng thời là căn cứ chứng minh NPP đã tiến đến bước B3 đúng quy trình.',
+    'b) B3 Phê duyệt: khi NPP gửi email thư phê duyệt của dự án cho SCG, NPP được bảo hộ 30 ngày kể từ ngày gửi email để khảo sát, tính toán chi phí giá thành và báo giá sản phẩm. Trường hợp 2 NPP gửi thư phê duyệt hợp lệ, có căn cứ, trong cùng một ngày, SCG bảo hộ cho cả 2 NPP trong thời hạn này.',
+    'c) B4 Báo giá: NPP đã gửi báo giá cho dự án được bảo hộ 30 ngày kể từ ngày gửi báo giá. Trường hợp nhiều NPP cùng chào giá tại cùng thời điểm, SCG xem xét theo nguyên tắc công bằng về giá bán chung; các NPP phải tuân thủ.',
+    'd) B5 Ký hợp đồng: trong 30 ngày sau khi ký, nếu dự án đã sử dụng xi măng mà NPP chưa cung ứng được xi măng Sông Gianh thì SCG có quyền bổ sung NPP khác.',
+    'e) Gia hạn (áp dụng cho B3, B4, B5): hết 30 ngày mà chưa sang bước tiếp theo, NPP gửi thư hoặc email cho SCG trước khi hết hạn để gia hạn, mỗi lần thêm 30 ngày; ngày gửi email là mốc tính. Không gia hạn thì SCG có quyền bổ sung NPP khác vào dự án.'];
+  /* Z (11/12): số NPP KHÁC gửi thư phê duyệt (đạt B3) CÙNG NGÀY với NPP này, khi NPP này đang ở B3 – không nêu tên NPP kia trong file xuất. */
+  function nppCungPD(x, ten) {
+    var p = nppTdCua(x, ten); if (!p || p.buoc !== 3 || !p.ngay || !p.ngay[3]) return 0;
+    var k = nppTen(ten).toLowerCase();
+    return (x.td || []).filter(function (q) { return nppTen(q.ten).toLowerCase() !== k && q.ngay && q.ngay[3] === p.ngay[3]; }).length;
+  }
+  function nppCungPDTxt(n) { return n ? 'Có ' + n + ' nhà phân phối khác hoàn thành phê duyệt cùng thời điểm' : ''; }
   /** Số tháng không nhận hàng (0–3) – chỉ tính khi NPP (đang lọc, hoặc bất kỳ NPP nếu không lọc) đã ở bước cuối B6 Cung ứng. */
   function nppCanh(x, ten) { var n = x.them ? (x.them.soThangKN != null ? Number(x.them.soThangKN) || 0 : (x.them.khongNhan ? 1 : 0)) : 0; return n && (ten ? nppVai(x, ten) === 'BAN' : x.ban.length) ? Math.min(3, n) : 0; }
   function nppPDFDuLieu() {
@@ -1330,11 +1354,11 @@
       var p = nppTdCua(x, ten) || { ten: ten, buoc: nppVai(x, ten) === 'BAN' ? TD_CUOI : null, ngay: [] };
       var pv = nppPVTxt(x, p), tr = nppTrung(x, ten);
       return { x: x, p: p, kh: nppKhacTxt(x, ten), tp: (x.them && x.them.tpPDF) || null, canh: nppCanh(x, ten),
-        pv: pv ? (nppLaTram(x) ? pv : pv.replace(/^NT /, 'Nhà thầu: ')) : '', trung: tr ? '⚠ Có NPP khác đang báo giá trùng cho cùng nhà thầu' : '' };
+        pv: pv ? (nppLaTram(x) ? pv : pv.replace(/^NT /, 'Nhà thầu: ')) : '', trung: tr ? '⚠ Có NPP khác đang báo giá trùng cho cùng nhà thầu' : '', pd: nppCungPDTxt(nppCungPD(x, ten)) };
     }).sort(function (a, b) { return (b.p.buoc == null ? -1 : b.p.buoc) - (a.p.buoc == null ? -1 : a.p.buoc) || a.x.ten.localeCompare(b.x.ten, 'vi'); });
     var hn = new Date(), ngX = ('0' + hn.getDate()).slice(-2) + '/' + ('0' + (hn.getMonth() + 1)).slice(-2) + '/' + hn.getFullYear();
     var dem = TD_NGAN.map(function (t, i) { return ds.filter(function (o) { return o.p.buoc === i; }).length; });
-    return { ten: ten, ds: ds, ngX: ngX, dem: dem, chuThich: 'Số liệu tạm tính đến hết ' + ngX + ', có thể chênh với số chốt. Chỉ dùng tham khảo. · Các bước: Đã gửi hồ sơ năng lực → B1 Trình hồ sơ → B2 Test mẫu → B3 Phê duyệt Sông Gianh → B4 Thông báo giá → B5 Đã ký hợp đồng → B6 Cung ứng.' };
+    return { ten: ten, ds: ds, ngX: ngX, dem: dem, chuThich: 'Số liệu tạm tính đến hết ' + ngX + ', có thể chênh với số chốt. Chỉ dùng tham khảo. · Các bước: Đã đăng ký → B1 Trình hồ sơ → B2 Test mẫu → B3 Phê duyệt Sông Gianh → B4 Thông báo giá → B5 Đã ký hợp đồng → B6 Cung ứng.' };
   }
   function nppTpHTML(tp) {
     if (!tp) return '<div class="ng" style="margin-top:4px">Thị phần: chưa có số liệu</div>';
@@ -1348,16 +1372,17 @@
     if (!l) { l = document.createElement('div'); l.id = 'nppPDF'; document.body.appendChild(l); }
     var cham = '<div style="border-bottom:1px dotted #777;height:26px"></div>';
     l.innerHTML = '<div class="tb"><button style="background:#D7232E;color:#fff" onclick="nppInPDF()">🖨 In / Lưu PDF</button><button id="nppNutZalo" style="background:#0068FF;color:#fff" onclick="nppGuiZalo()">📤 Gửi Zalo</button><button style="background:#fff;color:#1E2230" onclick="nppDongPDF()">Đóng</button><span>Bấm In → chọn "Lưu dưới dạng PDF" (Save as PDF).</span><div id="nppZaloTB" style="flex-basis:100%;display:none;background:#fff;color:#1E2230;border-radius:10px;padding:8px 12px;font-size:13.5px"></div></div>' +
-      '<div id="nppTrang"><div class="dau"><div><h1>TIẾN ĐỘ DỰ ÁN – ' + nppEsc(nppTen(ten).toUpperCase()) + '</h1><div style="font-size:12.5px;color:#5F6368;margin-top:3px">Kênh Công nghiệp · Xi măng Sông Gianh miền Trung · Ngày xuất ' + ngX + '</div></div>' +
+      '<div id="nppTrang"><div class="dau"><div><h1>TIẾN ĐỘ DỰ ÁN – NHÀ PHÂN PHỐI ' + nppEsc(nppTen(ten).toUpperCase()) + '</h1><div style="font-size:12.5px;color:#5F6368;margin-top:3px">Kênh Công nghiệp · Xi măng Sông Gianh miền Trung · Ngày xuất ' + ngX + '</div></div>' +
       '<div style="background:#D7232E;color:#fff;font-weight:bold;border-radius:8px;padding:6px 10px;height:fit-content;white-space:nowrap">SÔNG GIANH</div></div>' +
       '<div><b>' + ds.length + ' dự án</b> · đang cung ứng ' + dem[TD_CUOI] + ' · đang xúc tiến ' + (ds.length - dem[TD_CUOI]) + '</div>' +
       '<div class="o6">' + TD_NGAN.map(function (t, i) { return '<div style="border-top:4px solid ' + TD_MAU[i] + '"><b>' + dem[i] + '</b>' + t + '</div>'; }).join('') + '</div>' +
       '<table><tr><th style="width:31%">Dự án</th><th style="width:16%">Tỉnh · loại công trình</th><th style="width:17%">Nhân viên phụ trách</th><th>Tiến độ · thị phần</th></tr>' + ds.map(function (o) {
         return '<tr><td><b>' + nppEsc(o.x.ten) + '</b>' + nppCanhHTML(o.canh, true) + (o.pv ? '<br><span class="ng">' + nppEsc(o.pv) + '</span>' : '') + (o.kh ? '<br><span class="ng">' + nppEsc(o.kh) + '</span>' : '') +
           (o.trung ? '<br><span style="color:#D7232E;font-weight:bold;font-size:11.5px">' + nppEsc(o.trung) + '</span>' : '') +
+          (o.pd ? '<br><span style="color:#1558C0;font-weight:bold;font-size:11.5px">ℹ ' + nppEsc(o.pd) + '</span>' : '') +
           '</td><td>' + nppEsc(o.x.tinh) + '<br><span class="ng">' + nppEsc(o.x.loaiCT) + '</span></td><td style="white-space:nowrap">' + nppEsc(o.x.nv || '') + '</td><td><div class="npp-tlbox">' + nppThanh(o.p) + '</div><div class="ng">' + nppNgayBuoc(o.p, true) + '</div>' +
           (nppSoNgayTxt(o.p) ? '<div style="font-size:11.5px;font-weight:bold;color:#7B3FBF">' + nppEsc(nppSoNgayTxt(o.p)) + '</div>' : '') + nppTpHTML(o.tp) + '</td></tr>'; }).join('') + '</table>' +
-      '<div style="break-inside:avoid;page-break-inside:avoid"><div style="font-weight:bold;margin:16px 0 6px">CAM KẾT QUY ĐỊNH BÁN HÀNG</div><ol style="margin:0;padding-left:20px;font-size:13px">' + NPP_CAM_KET.map(function (c, i) { return '<li>' + nppEsc(c) + (i === 4 ? ' <span style="color:#1558C0;background:#DCE8FB;font-weight:bold;padding:0 4px;border-radius:3px">(Đề xuất thực hiện)</span><div style="margin-top:2px">' + NPP_CAM_KET_5.map(function (s) { return '<div style="padding-left:12px;text-indent:-12px">' + nppEsc(s) + '</div>'; }).join('') + '</div>' : '') + '</li>'; }).join('') + '</ol></div>' +
+      '<div style="break-inside:avoid;page-break-inside:avoid"><div style="font-weight:bold;margin:16px 0 6px">CAM KẾT QUY ĐỊNH BÁN HÀNG</div><ol style="margin:0;padding-left:20px;font-size:13px">' + NPP_CAM_KET.map(function (c, i) { return '<li>' + nppEsc(c) + (i === 4 ? '<div style="margin-top:2px">' + NPP_CAM_KET_5.map(function (s) { return '<div style="padding-left:12px;text-indent:-12px">' + nppEsc(s) + '</div>'; }).join('') + '</div>' : '') + '</li>'; }).join('') + '</ol></div>' +
       '<div style="break-inside:avoid;page-break-inside:avoid"><div style="font-weight:bold;margin:16px 0 4px">CÁC NỘI DUNG LÀM VIỆC KHÁC</div>' + cham + cham + cham + cham + cham + '</div>' +
       '<div style="break-inside:avoid;page-break-inside:avoid"><div style="text-align:right;font-style:italic;font-size:13px;margin-top:14px">……………, ngày …… tháng …… năm 20……</div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:center;margin-top:10px"><div><b style="font-size:13px">ĐẠI DIỆN SCG – XI MĂNG SÔNG GIANH</b><br><i style="font-size:11.5px;color:#5F6368">(Ký, ghi rõ họ tên, đóng dấu)</i><div style="height:90px"></div></div>' +
@@ -1415,7 +1440,8 @@
     }
     moTrang();
     // Đầu trang
-    f(40, true); g.fillStyle = '#1E2230'; g.fillText('TIẾN ĐỘ DỰ ÁN – ' + nppTen(D.ten).toUpperCase(), M, y + 36);
+    var tdT = 'TIẾN ĐỘ DỰ ÁN – NHÀ PHÂN PHỐI ' + nppTen(D.ten).toUpperCase(), tdC = 40; f(tdC, true); while (tdC > 24 && g.measureText(tdT).width > CW - 210) { tdC -= 2; f(tdC, true); }
+    g.fillStyle = '#1E2230'; g.fillText(tdT, M, y + 36);
     f(20, true); var bw = g.measureText('SÔNG GIANH').width + 32; g.fillStyle = '#D7232E'; g.fillRect(M + CW - bw, y + 6, bw, 42); g.fillStyle = '#fff'; g.fillText('SÔNG GIANH', M + CW - bw + 16, y + 34);
     f(21); g.fillStyle = '#5F6368'; g.fillText('Kênh Công nghiệp · Xi măng Sông Gianh miền Trung · Ngày xuất ' + D.ngX, M, y + 72);
     y += 88; g.fillStyle = '#D7232E'; g.fillRect(M, y, CW, 5); y += 40;
@@ -1430,16 +1456,17 @@
     });
     y += 122; dauBang();
     D.ds.forEach(function (o) {
-      f(22, true); var l0 = catDong(o.x.ten, cot[0].w); f(17, true); var lC = o.canh ? catDong(nppCanhTxt(o.canh), cot[0].w - 10) : []; f(17); var l0b = (o.pv ? catDong(o.pv, cot[0].w) : []).concat(o.kh ? catDong(o.kh, cot[0].w) : []); f(17, true); var lT = o.trung ? catDong(o.trung, cot[0].w) : [];
+      f(22, true); var l0 = catDong(o.x.ten, cot[0].w); f(17, true); var lC = o.canh ? catDong(nppCanhTxt(o.canh), cot[0].w - 10) : []; f(17); var l0b = (o.pv ? catDong(o.pv, cot[0].w) : []).concat(o.kh ? catDong(o.kh, cot[0].w) : []); f(17, true); var lT = o.trung ? catDong(o.trung, cot[0].w) : [], lP = o.pd ? catDong('ℹ ' + o.pd, cot[0].w) : [];
       f(17); var l1b = catDong(o.x.loaiCT, cot[1].w); f(21); var l1 = catDong(o.x.tinh, cot[1].w), l2 = catDong(o.x.nv || '', cot[2].w);
       f(16); var l3 = catDong(nppNgayBuoc(o.p, true), cot[3].w); f(16, true); var lH = nppSoNgayTxt(o.p) ? catDong(nppSoNgayTxt(o.p), cot[3].w) : [];
-      var cao = Math.max(l0.length * 28 + lC.length * 22 + l0b.length * 22 + lT.length * 22, l1.length * 27 + l1b.length * 22, l2.length * 27, 62 + (l3.length + lH.length) * 21 + 44) + 24;
+      var cao = Math.max(l0.length * 28 + lC.length * 22 + l0b.length * 22 + lT.length * 22 + lP.length * 22, l1.length * 27 + l1b.length * 22, l2.length * 27, 62 + (l3.length + lH.length) * 21 + 44) + 24;
       if (y + cao > DAY) { moTrang(); dauBang(); }
       var y0 = y + 26, yy = y0;
       f(22, true); g.fillStyle = '#1E2230'; l0.forEach(function (s, i) { g.fillText(s, M, yy + i * 28); }); yy += l0.length * 28 - 4;
       if (lC.length) { var km = KN_MAU[o.canh]; if (km.n) { g.fillStyle = km.n; g.fillRect(M - 4, yy - 17, cot[0].w + 4, lC.length * 22 + 6); } f(17, true); g.fillStyle = km.c; lC.forEach(function (s, i) { g.fillText(s, M, yy + i * 22); }); yy += lC.length * 22; }
       f(17); g.fillStyle = '#5F6368'; l0b.forEach(function (s, i) { g.fillText(s, M, yy + i * 22); }); yy += l0b.length * 22;
-      f(17, true); g.fillStyle = '#D7232E'; lT.forEach(function (s, i) { g.fillText(s, M, yy + i * 22); });
+      f(17, true); g.fillStyle = '#D7232E'; lT.forEach(function (s, i) { g.fillText(s, M, yy + i * 22); }); yy += lT.length * 22;
+      f(17, true); g.fillStyle = '#1558C0'; lP.forEach(function (s, i) { g.fillText(s, M, yy + i * 22); });
       f(21); g.fillStyle = '#1E2230'; l1.forEach(function (s, i) { g.fillText(s, M + cot[1].x, y0 + i * 27); });
       f(17); g.fillStyle = '#5F6368'; l1b.forEach(function (s, i) { g.fillText(s, M + cot[1].x, y0 + l1.length * 27 + i * 22 - 4); });
       f(21); g.fillStyle = '#1E2230'; l2.forEach(function (s, i) { g.fillText(s, M + cot[2].x, y0 + i * 27); });
@@ -1450,7 +1477,7 @@
       y = yLuu + cao; g.fillStyle = '#E4E0DA'; g.fillRect(M, y - 2, CW, 2);
     });
     // Cam kết quy định bán hàng
-    f(18); var ck = NPP_CAM_KET.map(function (s, i) { return { l: catDong((i + 1) + '. ' + s, CW - 20), th: 34, dx: i === 4 }; })
+    f(18); var ck = NPP_CAM_KET.map(function (s, i) { return { l: catDong((i + 1) + '. ' + s, CW - 20), th: 34 }; })
       .concat(NPP_CAM_KET_5.map(function (s) { return { l: catDong(s, CW - 70), x: 34, th: 58 }; }));
     var caoCK = 50 + ck.reduce(function (t, a) { return t + a.l.length * 26; }, 0);
     if (y + 26 + caoCK > DAY) moTrang();
