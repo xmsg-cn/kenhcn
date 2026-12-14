@@ -868,13 +868,27 @@
   }
   /* ===== NHÀ PHÂN PHỐI THEO DỰ ÁN (Việc 3) + CHỈ TIÊU CHIẾT KHẤU NPP (Việc 1) – dùng chung Dashboard quản lý / Dashboard của tôi ===== */
   var NPP = { moTD: {}, ds: [], dsNPP: [], dmKH3: null, them: 'tat', laNV: false, tenNV: '', loc: 'tat', tim: '', nv: '', npp: '', vai: 'tat', soHien: 30, veLai: null, ma: null,
-    buoc: 'tat', tu: '', den: '', mo: {}, nhap: null, sauDong: null };
+    buoc: 'tat', tu: '', den: '', mo: {}, nhap: null, sauDong: null, choLoc: false };
   /* Tiến độ xúc tiến NPP (04/12 – 6 bước; 08/12 mốc 0 đổi tên): 0 Đã đăng ký · B1 Trình hồ sơ · B2 Test mẫu · B3 Phê duyệt Sông Gianh · B4 Thông báo giá · B5 Đã ký hợp đồng · B6 Cung ứng (= đang bán). Mỗi bước ≈ 16,7%. */
   var TD_TEN = ['Đã đăng ký', 'B1 Trình hồ sơ', 'B2 Test mẫu', 'B3 Phê duyệt Sông Gianh', 'B4 Thông báo giá', 'B5 Đã ký hợp đồng', 'B6 Cung ứng'];
   var TD_NGAN = ['Đã đăng ký', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6'];
   var TD_MAU = ['#6B7280', '#F29B38', '#D9640B', '#E5A800', '#7B3FBF', '#1558C0', '#157A32'];
   var TD_MAUCHU = ['#4B5563', '#B86A12', '#B04E05', '#8A6500', '#7B3FBF', '#1558C0', '#157A32'];
   var TD_CUOI = 6;
+  /** Một ô bước của thanh tiến độ (HTML). Có số bước (ẩn trên màn hình, hiện khi in); ô bước hiện tại có class cur (in: mũi tên ▶). */
+  function tdO(i, b, them, cho) { var x = b != null && i < b; return '<span class="' + (x ? 'x' : 'c') + (x && i === b - 1 ? ' cur' : '') + (cho ? ' p' : '') + '"' + (x ? ' style="background:' + TD_MAU[b] + (them || '') + '"' : '') + '>' + (i + 1) + (cho ? '<em title="Chờ quản lý duyệt">⏳</em>' : '') + '</span>'; }
+  /** AE (14/12): ô của bước đang chờ duyệt (−1 nếu không chờ). */
+  function tdOCho(p) { return p && p.cho ? Math.max(1, p.cho.b) - 1 : -1; }
+  /** Vẽ một ô bước lên canvas. bw = bản in đen trắng: đã làm đen đặc + số trắng (bước hiện tại có ▶), chưa làm nền trắng viền đứt. */
+  function tdVeO(g, x, y, w, h, i, b, bw) {
+    var xong = b != null && i < b;
+    if (!bw) { g.fillStyle = xong ? TD_MAU[b] : '#D3CFC8'; g.fillRect(x, y, w, h); return; }
+    g.save();
+    if (xong) { g.fillStyle = '#000'; g.fillRect(x, y, w, h); }
+    else { g.fillStyle = '#fff'; g.fillRect(x, y, w, h); g.setLineDash([5, 3]); g.lineWidth = 1.6; g.strokeStyle = '#555'; g.strokeRect(x + 0.8, y + 0.8, w - 1.6, h - 1.6); }
+    var s = (i + 1) + (xong && i === b - 1 ? ' \u25B6' : ''); g.font = 'bold ' + Math.max(10, Math.round(h * 0.72)) + 'px Arial,sans-serif'; g.textBaseline = 'middle'; g.fillStyle = xong ? '#fff' : '#555';
+    g.fillText(s, x + (w - g.measureText(s).width) / 2, y + h / 2 + 1); g.restore();
+  }
   function tdPT(b) { return Math.round(b * 100 / TD_CUOI); }
   /* P (04/12): cảnh báo theo số tháng không nhận hàng – 1 cam, 2 đỏ, 3 đỏ đậm nền đỏ nhạt (tối đa 3) */
   var KN_MAU = [null, { c: '#C2410C', n: '' }, { c: '#D7232E', n: '' }, { c: '#8B0000', n: '#FDECEC' }];
@@ -951,7 +965,15 @@
       '#nppTrang table{width:100%;border-collapse:collapse}#nppTrang th,#nppTrang td{border-bottom:1px solid #E4E0DA;padding:6px 5px;text-align:left;vertical-align:top}#nppTrang th{font-size:11.5px;color:#5F6368;font-weight:normal}' +
       '#nppTrang .ng{font-size:11px;color:#5F6368}#nppTrang .npp-tlbox{width:100%;min-width:0;cursor:default}' +
       '@media(max-width:600px){.npp-da{grid-template-columns:1fr}.npp-da .p{align-items:flex-start;text-align:left}#nppTrang{padding:16px}#nppTrang .o6{grid-template-columns:repeat(4,minmax(0,1fr))}#nppTrang td{white-space:normal!important}#nppTrang th,#nppTrang td{padding:6px 3px}}' +
-      '@media print{body.in-npp>*:not(#nppPDF){display:none!important}body.in-npp #nppPDF{position:static;display:block!important;background:#fff;padding:0;overflow:visible}body.in-npp #nppPDF .tb{display:none}body.in-npp #nppTrang{max-width:none;padding:0}}';
+      '@media print{body.in-npp>*:not(#nppPDF){display:none!important}body.in-npp #nppPDF{position:static;display:block!important;background:#fff;padding:0;overflow:visible}body.in-npp #nppPDF .tb{display:none}body.in-npp #nppTrang{max-width:none;padding:0}}' +
+      '.npp-tl span,.npp-n .tl6 span{font-size:0;color:transparent;overflow:hidden;text-align:center}' +
+      '.npp-tl span em,.npp-n .tl6 span em{font-size:9px;font-style:normal;color:#B86A12;line-height:11px;display:block}.npp-tl span.p:not(.x),.npp-n .tl6 span.p:not(.x){background:#fff;box-shadow:inset 0 0 0 1.5px #B86A12}' +
+      '.npp-cho{font-size:12px;color:#B86A12;font-weight:bold;margin-top:3px}.npp-cho .ok{color:#157A32}.npp-cho .ko{color:#D7232E}.npp-cho button{border:0;border-radius:8px;padding:4px 10px;font-size:12px;margin:3px 6px 0 0;color:#fff;cursor:pointer;font-family:inherit}' +
+      '.npp-loc .npp-locho{border-color:#B86A12;color:#B86A12;font-weight:bold;background:#FFF4E5}.npp-loc .npp-locho.chon{background:#B86A12;color:#fff}' +
+      '@media print{.npp-tl span,.npp-n .tl6 span,.npp-tl i{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      'body.in-bw .npp-tl span,body.in-bw .npp-n .tl6 span{box-sizing:border-box;height:17px!important;font:bold 11px/14px Arial,sans-serif!important;color:#555!important;background:#fff!important;box-shadow:none!important;border:1.5px dashed #555!important;border-radius:3px}' +
+      'body.in-bw .npp-tl span.x,body.in-bw .npp-n .tl6 span.x{background:#000!important;color:#fff!important;border:1.5px solid #000!important}' +
+      'body.in-bw .npp-tl span.cur:after,body.in-bw .npp-n .tl6 span.cur:after{content:" \\25B6"}body.in-bw .npp-tl i{background:#000!important}body.in-bw .npp-tlw b,body.in-bw .npp-n .bc b{color:#000!important}}';
     document.head.appendChild(st);
   })();
   function nppTdCua(x, ten) { var k = ten.toLowerCase(); return (x.td || []).filter(function (p) { return nppTen(p.ten).toLowerCase() === k; })[0] || null; }
@@ -963,7 +985,7 @@
   function nppNgay(d) { return d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) : ''; }
   function nppThanh(p, rong) {
     var b = p && p.buoc != null ? p.buoc : null;
-    var h = '<div class="npp-tl">' + (b === 0 ? '<i></i>' : '') + [0, 1, 2, 3, 4, 5].map(function (i) { return '<span' + (b != null && i < b ? ' style="background:' + TD_MAU[b] + ';box-shadow:none"' : '') + '></span>'; }).join('') + '</div>';
+    var h = '<div class="npp-tl">' + (b === 0 ? '<i></i>' : '') + [0, 1, 2, 3, 4, 5].map(function (i) { return tdO(i, b, ';box-shadow:none', i === tdOCho(p)); }).join('') + '</div>';
     return h + '<div class="npp-tlw"><span>' + (b == null ? 'Đăng ký – chưa cập nhật bước' : nppEsc(TD_TEN[b])) + '</span><b style="color:' + (b == null ? '#5F6368' : TD_MAUCHU[b]) + '">' + (b == null ? '' : tdPT(b) + '%') + '</b></div>';
   }
   function nppNgayBuoc(p, nam) { return (p.ngay || []).map(function (d, i) { return d && i <= p.buoc ? TD_NGAN[i] + ' ' + (nam ? d.split('-').reverse().join('/') : nppNgay(d)) : ''; }).filter(String).join(' · '); }
@@ -1024,6 +1046,7 @@
       if (NPP.them === 'khong' && !nppCanh(x, NPP.npp)) return false;
       if (/^k[123]$/.test(NPP.them) && nppCanh(x, NPP.npp) !== Number(NPP.them.slice(1))) return false;
       if (NPP.them === 'chao' && !(x.them && x.them.cungChao && x.them.cungChao.length)) return false;
+      if (NPP.choLoc && !nppCoCho(x)) return false;
       if (NPP.buoc !== 'tat') { var b = nppBuoc(x); if (NPP.buoc === 'khong' ? b !== null : b !== Number(NPP.buoc)) return false; }
       if (!boTP && (tu !== null || den !== null)) { var p = nppPT(x.tp); if (p === null || (tu !== null && p < tu) || (den !== null && p > den)) return false; }
       return (!NPP.nv || x.nv === NPP.nv) && (!q || (x.ten + ' ' + x.tinh + ' ' + x.ban.join(' ') + ' ' + x.dk.join(' ')).toLowerCase().indexOf(q) >= 0);
@@ -1053,6 +1076,9 @@
     }
     if (dsNV && dsNV.length) h += '<div class="npp-loc">' + [''].concat(dsNV).map(function (n) {
       return '<button class="' + (NPP.nv === n ? 'chon' : '') + '" onclick="NPP.nv=\'' + nppEsc(n) + '\';NPP.soHien=30;NPP.veLai()">' + (n ? nppEsc(n) : 'Tất cả nhân viên') + '</button>'; }).join('') + '</div>';
+    // AE (14/12): lọc dự án có tiến độ đang chờ quản lý duyệt – ngay trên hàng lọc bước
+    var soCho = NPP.ds.filter(function (x) { return cuaNV(x) && nppCoCho(x); }).length;
+    h += '<div class="npp-loc"><button class="npp-locho' + (NPP.choLoc ? ' chon' : '') + '" onclick="NPP.choLoc=!NPP.choLoc;NPP.soHien=30;NPP.veLai()">⏳ Chờ duyệt (' + soCho + ')</button>' + (NPP.choLoc ? '<button onclick="NPP.choLoc=false;NPP.veLai()">✕ Bỏ lọc chờ duyệt</button>' : '') + '</div>';
     // Lọc theo bước xúc tiến (theo NPP đang lọc, hoặc nhà nhanh nhất)
     var demB = function (v) { return NPP.ds.filter(function (x) { if (!cuaNV(x) || (NPP.npp && !nppVai(x, NPP.npp))) return false; var b = nppBuoc(x); return v === 'khong' ? b === null : b === v; }).length; };
     h += '<div class="npp-loc"><span class="nhan">Bước xúc tiến' + (NPP.npp ? ' của ' + nppEsc(NPP.npp) : ' (nhà nhanh nhất)') + ':</span>' +
@@ -1114,7 +1140,9 @@
     var ban = nppLay('nppBan'), dk = nppLay('nppDK').filter(function (t) { return ban.indexOf(t) < 0; }), hn = new Date(), hom = hn.getFullYear() + '-' + ('0' + (hn.getMonth() + 1)).slice(-2) + '-' + ('0' + hn.getDate()).slice(-2);
     var ds = ban.concat(dk);
     if (!ds.length) { e.innerHTML = '<div style="font-size:12.5px;color:#5F6368">Chưa tích NPP nào ở hai mục trên.</div>'; return; }
-    e.innerHTML = ds.map(function (t, k) {
+    var xx = nppTim(NPP.ma);
+    e.innerHTML = (NPP.laNV ? '<div class="npp-canh" style="background:#FFF4E5;color:#8A4B08">⏳ Thay đổi bước hoặc ngày B1–B6 sẽ <b>chờ quản lý duyệt</b> mới vào hệ thống. Thêm/bớt NPP đăng ký, nhà thầu, ghi chú lưu ngay.</div>' : '') + ds.map(function (t, k) {
+      var qc = xx ? nppTdCua(xx, t) : null;
       var n = NPP.nhap[t] = NPP.nhap[t] || { buoc: null, ngay: [], cu: null, ls: [], nt: '', cv: '', gc: '' };
       var laBan = ban.indexOf(t) >= 0;
       if (n.daBan === undefined) n.daBan = n.cu === TD_CUOI;
@@ -1129,6 +1157,7 @@
           '<div style="font-size:11.5px;color:#5F6368;margin-top:3px">' + nppNgayBuoc(p) + '</div>' + nppOPV(k, n)) +
         (n.cu != null && n.buoc != null && n.buoc < n.cu ? '<div class="npp-canh">Lùi bước: ' + TD_NGAN[n.cu] + ' → ' + TD_NGAN[n.buoc] + ' – sẽ ghi vào lịch sử.</div>' : '') +
         (n.buoc === TD_CUOI && ban.indexOf(t) < 0 ? '<div class="npp-canh" style="background:#E6F4EA;color:#157A32">Khi Lưu: chuyển sang "đang bán Sông Gianh".</div>' : '') +
+        (qc && qc.cho ? '<div class="npp-cho">' + nppChoTxt(qc) + '</div>' : '') +
         (n.ls && n.ls.length ? '<div style="font-size:11px;color:#5F6368;margin-top:4px">' + n.ls.map(nppEsc).join('<br>') + '</div>' : '') + '</div>';
     }).join('');
     NPP.dsTD = ds;
@@ -1165,12 +1194,42 @@
     n.buoc = i; nppVeTD();
   }
   function nppNgayTD(k, v) { var n = NPP.nhap[NPP.dsTD[k]]; n.ngay[n.buoc] = v; nppVeTD(); }
+  /* ---- AE (14/12): duyệt tiến độ NPP do sales cập nhật ---- */
+  function nppCoCho(x) { return (x.td || []).some(function (q) { return q.cho && (!NPP.npp || nppTen(q.ten).toLowerCase() === NPP.npp.toLowerCase()); }); }
+  function nppBoCho(p) { var c = {}; for (var k in p) if (p.hasOwnProperty(k)) c[k] = p[k]; c.cho = null; c.kq = null; return c; }
+  function nppVN(d) { return d ? String(d).slice(0, 10).split('-').reverse().join('/') : ''; }
+  function nppLucVN(s) { s = String(s || ''); return s ? s.slice(8, 10) + '/' + s.slice(5, 7) + (s.length > 10 ? ' ' + s.slice(11, 16) : '') : ''; }
+  function nppChoTxt(q) {
+    var c = q.cho, b = q.buoc;
+    var viec = c.b === b ? 'sửa ngày ' + TD_TEN[c.b] : (b != null && c.b < b ? 'lùi về ' : 'lên ') + TD_TEN[c.b];
+    return '⏳ Chờ duyệt: ' + nppEsc(viec) + (c.ng ? ' · ngày ' + nppVN(c.ng) : '') + ' · ' + nppEsc(c.ai) + ' gửi ' + nppLucVN(c.luc);
+  }
+  /** Dòng chờ duyệt (+ nút Duyệt / Không duyệt cho quản lý) hoặc kết quả xử lý 7 ngày gần nhất. coTen: ghi tên NPP đầu dòng. */
+  function nppChoHTML(x, q, coTen) {
+    var ten = coTen ? '<span style="color:#1E2230">' + nppEsc(nppTen(q.ten)) + ':</span> ' : '';
+    if (q.cho) return '<div class="npp-cho">' + ten + nppChoTxt(q) + (!NPP.laNV ? '<div><button style="background:#157A32" onclick="nppDuyet(\'' + nppEsc(x.ma) + '\',\'' + nppEsc(q.cho.id) + '\',true)">✔ Duyệt</button><button style="background:#D7232E" onclick="nppDuyet(\'' + nppEsc(x.ma) + '\',\'' + nppEsc(q.cho.id) + '\',false)">✖ Không duyệt</button></div>' : '') + '</div>';
+    if (q.kq) return '<div class="npp-cho">' + ten + (q.kq.ok ? '<span class="ok">✔ Đã duyệt ' + nppEsc(TD_TEN[q.kq.b]) + ' – ' + nppLucVN(q.kq.luc) + '</span>'
+      : '<span class="ko">✖ Không duyệt ' + nppEsc(TD_TEN[q.kq.b]) + (q.kq.lyDo ? ': ' + nppEsc(q.kq.lyDo) : '') + ' – ' + nppLucVN(q.kq.luc) + '</span>') + '</div>';
+    return '';
+  }
+  function nppDuyet(ma, id, dongY) {
+    var lyDo = '';
+    if (!dongY) { lyDo = prompt('Không duyệt thay đổi này?\nLý do (có thể để trống):', ''); if (lyDo === null) return; }
+    var x = nppTim(ma);
+    goi('duyetTD', NPP.token(), id, !!dongY, lyDo || '').then(function (r) {
+      if (x) { x.tt = r.tt; x.ban = r.ban; x.dk = r.dk; x.ngayChuyen = r.ngayChuyen; if (r.td) x.td = r.td; }
+      NPP.veLai(true);
+      var tb = r.duyet ? '✔ Đã duyệt – tiến độ đã cập nhật' : '✖ Đã không duyệt – giữ bước cũ';
+      if (typeof thongBao === 'function') thongBao(tb); else if (typeof toast === 'function') toast(tb);
+    }).catch(function (e) { alert((e && e.message) || e); });
+  }
   function nppGoi(ma, d, xong) {
     var x = nppTim(ma);
     goi('capNhatNPP', NPP.token(), ma, d).then(function (r) {
       x.tt = r.tt; x.ban = r.ban; x.dk = r.dk; x.ngayChuyen = r.ngayChuyen; if (r.td) x.td = r.td; if (typeof r.gcc === 'string') x.gcc = r.gcc;
       nppDong(); NPP.veLai(); if (xong) xong(r);
-      if (typeof thongBao === 'function') thongBao('Đã lưu: ' + NPP_TEN[r.tt]); else if (typeof toast === 'function') toast('Đã lưu: ' + NPP_TEN[r.tt]);
+      var tb = 'Đã lưu: ' + NPP_TEN[r.tt] + (r.cho ? ' · ⏳ ' + r.cho + ' thay đổi bước đang chờ quản lý duyệt' : '');
+      if (typeof thongBao === 'function') thongBao(tb); else if (typeof toast === 'function') toast(tb);
     }).catch(function (e) { var b = document.getElementById('nppLuu'); if (b) { b.disabled = false; b.textContent = 'Lưu'; } alert((e && e.message) || e); });
   }
   function nppLuu() {
@@ -1269,7 +1328,7 @@
   }
   function nppDongNPP(x, q, inn) {
     var b = q.buoc, s = '';
-    for (var i = 0; i < 6; i++) s += '<span' + (b != null && i < b ? ' style="background:' + TD_MAU[b] + '"' : '') + '></span>';
+    for (var i = 0; i < 6; i++) s += tdO(i, b, '', i === tdOCho(q));
     var pv = nppPVTxt(x, q), thieu = b != null && b >= 4 && !(nppLaTram(x) ? q.cv : q.nt), han = nppHanTxt(q, inn);
     var ct = [pv ? '<i>' + nppEsc(pv) + '</i>' : '',
       han ? '<span style="color:' + (inn ? '#7B3FBF' : nppMauHan(q)) + '">' + (!inn && nppCanGH(q) ? '⚠ ' : '⏳ ') + nppEsc(han) + '</span>' +
@@ -1277,7 +1336,7 @@
       nppCungPD(x, q.ten) ? '<span style="color:#1558C0;font-weight:bold">ℹ ' + nppEsc(nppCungPDTxt(nppCungPD(x, q.ten))) + '</span>' : '',
       thieu && !inn ? '<span style="color:#A65E14;font-weight:bold">⚠ Cần bổ sung ' + (nppLaTram(x) ? 'chức vụ người nhận BG' : 'nhà thầu') + '</span>' : ''].filter(String).join(' · ');
     return '<div class="npp-n" title="' + nppEsc(nppNgayBuoc(q)) + '"><span class="t">' + nppEsc(nppTen(q.ten)) + '</span><div class="tl6">' + s + '</div>' +
-      '<span class="bc">' + (b == null ? '<span style="color:#5F6368">Chưa cập nhật bước</span>' : '<b style="color:' + TD_MAUCHU[b] + '">' + nppEsc(TD_TEN[b]) + '</b> ' + tdPT(b) + '%') + '</span><span class="pv">' + ct + '</span></div>';
+      '<span class="bc">' + (b == null ? '<span style="color:#5F6368">Chưa cập nhật bước</span>' : '<b style="color:' + TD_MAUCHU[b] + '">' + nppEsc(TD_TEN[b]) + '</b> ' + tdPT(b) + '%') + '</span><span class="pv">' + ct + '</span></div>' + (inn ? '' : nppChoHTML(x, q, true));
   }
   function nppTong(ds) {
     var c = ds.filter(function (x) { return nppPT(x.tp) !== null; }), sg = 0, dt = 0;
@@ -1306,6 +1365,7 @@
       } else if (x.td && x.td.length) {
         var hien1 = NPP.npp ? nppTdCua(x, NPP.npp) : f;
         d += '<div class="npp-tlbox" onclick="NPP.mo[\'' + maE + '\']=!NPP.mo[\'' + maE + '\'];NPP.veLai(true)" title="Bấm xem tiến độ từng NPP">' + nppThanh(hien1) + '</div>';
+        d += x.td.filter(function (q) { return !NPP.npp || nppTen(q.ten).toLowerCase() === NPP.npp.toLowerCase(); }).map(function (q) { return nppChoHTML(x, q, x.td.length > 1 && !NPP.npp); }).join('');
         if (x.td.length > 1 && !NPP.npp && f) d += '<div style="font-size:11.5px;color:#5F6368">Nhanh nhất: ' + nppEsc(nppTen(f.ten)) + ' · ' + x.td.length + ' NPP – bấm thanh để xem từng nhà</div>';
         d += x.td.filter(function (q) { return q.han && (!NPP.npp || nppTen(q.ten).toLowerCase() === NPP.npp.toLowerCase()); }).map(function (q) { return nppHanHTML(q, x.ma); }).join('');
         d += x.td.filter(function (q) { return (!NPP.npp || nppTen(q.ten).toLowerCase() === NPP.npp.toLowerCase()) && nppCungPD(x, q.ten); }).map(function (q) {
@@ -1488,7 +1548,7 @@
     var l = document.getElementById('nppPDF');
     if (!l) { l = document.createElement('div'); l.id = 'nppPDF'; document.body.appendChild(l); }
     var cham = '<div style="border-bottom:1px dotted #777;height:26px"></div>';
-    l.innerHTML = '<div class="tb"><button style="background:#D7232E;color:#fff" onclick="nppInPDF()">🖨 In / Lưu PDF</button><button id="nppNutZalo" style="background:#0068FF;color:#fff" onclick="nppGuiZalo()">📤 Gửi Zalo</button><button style="background:#fff;color:#1E2230" onclick="nppDongPDF()">Đóng</button><span>Bấm In → chọn "Lưu dưới dạng PDF" (Save as PDF).</span><div id="nppZaloTB" style="flex-basis:100%;display:none;background:#fff;color:#1E2230;border-radius:10px;padding:8px 12px;font-size:13.5px"></div></div>' +
+    l.innerHTML = '<div class="tb"><button style="background:#D7232E;color:#fff" onclick="nppInPDF(true)" title="In ra máy in: thanh tiến độ đen trắng, rõ bước">🖨 In (đen trắng)</button><button style="background:#1558C0;color:#fff" onclick="nppInPDF()" title="Giữ màu – chọn Lưu dưới dạng PDF">💾 Lưu PDF (màu)</button><button id="nppNutZalo" style="background:#0068FF;color:#fff" onclick="nppGuiZalo()">📤 Gửi Zalo</button><button style="background:#fff;color:#1E2230" onclick="nppDongPDF()">Đóng</button><span>Lưu PDF (màu): bấm rồi chọn "Lưu dưới dạng PDF" (Save as PDF).</span><div id="nppZaloTB" style="flex-basis:100%;display:none;background:#fff;color:#1E2230;border-radius:10px;padding:8px 12px;font-size:13.5px"></div></div>' +
       '<div id="nppTrang"><div class="dau"><div><h1>TIẾN ĐỘ DỰ ÁN – NHÀ PHÂN PHỐI ' + nppEsc(nppTen(ten).toUpperCase()) + '</h1><div style="font-size:12.5px;color:#5F6368;margin-top:3px">Kênh Công nghiệp · Xi măng Sông Gianh miền Trung · Ngày xuất ' + ngX + '</div></div>' +
       '<div style="background:#D7232E;color:#fff;font-weight:bold;border-radius:8px;padding:6px 10px;height:fit-content;white-space:nowrap">SÔNG GIANH</div></div>' +
       '<div><b>' + ds.length + ' dự án</b> · đang cung ứng ' + dem[TD_CUOI] + ' · đang xúc tiến ' + (ds.length - dem[TD_CUOI]) + '</div>' +
@@ -1498,7 +1558,7 @@
           (o.trung ? '<br><span style="color:#D7232E;font-weight:bold;font-size:11.5px">' + nppEsc(o.trung) + '</span>' : '') +
           (o.pd ? '<br><span style="color:#1558C0;font-weight:bold;font-size:11.5px">ℹ ' + nppEsc(o.pd) + '</span>' : '') +
           (o.x.gcc ? '<br><span style="color:#0B5E6B;font-size:11.5px"><b>Ghi chú chung:</b> ' + nppEsc(o.x.gcc) + '</span>' : '') +
-          '</td><td>' + nppEsc(o.x.tinh) + '<br><span class="ng">' + nppEsc(o.x.loaiCT) + '</span></td><td style="white-space:nowrap">' + nppEsc(o.x.nv || '') + '</td><td><div class="npp-tlbox">' + nppThanh(o.p) + '</div><div class="ng">' + nppNgayBuoc(o.p, true) + '</div>' +
+          '</td><td>' + nppEsc(o.x.tinh) + '<br><span class="ng">' + nppEsc(o.x.loaiCT) + '</span></td><td style="white-space:nowrap">' + nppEsc(o.x.nv || '') + '</td><td><div class="npp-tlbox">' + nppThanh(nppBoCho(o.p)) + '</div><div class="ng">' + nppNgayBuoc(o.p, true) + '</div>' +
           (nppSoNgayTxt(o.p) ? '<div style="font-size:11.5px;font-weight:bold;color:#7B3FBF">' + nppEsc(nppSoNgayTxt(o.p)) + '</div>' : '') + nppTpHTML(o.tp) + '</td></tr>'; }).join('') + '</table>' +
       '<div style="break-inside:avoid;page-break-inside:avoid"><div style="font-weight:bold;margin:16px 0 6px">CAM KẾT QUY ĐỊNH BÁN HÀNG</div><ol style="margin:0;padding-left:20px;font-size:13px">' + NPP_CAM_KET.map(function (c, i) { return '<li>' + nppEsc(c) + (i === 4 ? '<div style="margin-top:2px">' + NPP_CAM_KET_5.map(function (s) { return '<div style="padding-left:12px;text-indent:-12px">' + nppEsc(s) + '</div>'; }).join('') + '</div>' : '') + '</li>'; }).join('') + '</ol></div>' +
       '<div style="break-inside:avoid;page-break-inside:avoid"><div style="font-weight:bold;margin:16px 0 4px">CÁC NỘI DUNG LÀM VIỆC KHÁC</div>' + cham + cham + cham + cham + cham + '</div>' +
@@ -1509,12 +1569,13 @@
     l.style.display = 'block'; l.scrollTop = 0; document.documentElement.style.overflow = 'hidden';
   }
   function nppDongPDF() { var l = document.getElementById('nppPDF'); if (l) l.style.display = 'none'; document.documentElement.style.overflow = ''; }
-  function nppInPDF() {
+  /** bw = true: in máy in đen trắng (thanh tiến độ đen/viền đứt + ▶); không có bw: giữ màu (Lưu PDF). */
+  function nppInPDF(bw) {
     var pg = document.getElementById('nppPage');
     if (!pg) { pg = document.createElement('style'); pg.id = 'nppPage'; document.head.appendChild(pg); }
     pg.textContent = '@page{size:A4 portrait;margin:12mm}';
-    document.body.classList.add('in-npp'); document.documentElement.style.overflow = '';
-    var xong = function () { document.body.classList.remove('in-npp'); pg.textContent = ''; window.removeEventListener('afterprint', xong); var l = document.getElementById('nppPDF'); if (l && l.style.display === 'block') document.documentElement.style.overflow = 'hidden'; };
+    document.body.classList.add('in-npp'); document.body.classList.toggle('in-bw', !!bw); document.documentElement.style.overflow = '';
+    var xong = function () { document.body.classList.remove('in-npp'); document.body.classList.remove('in-bw'); pg.textContent = ''; window.removeEventListener('afterprint', xong); var l = document.getElementById('nppPDF'); if (l && l.style.display === 'block') document.documentElement.style.overflow = 'hidden'; };
     window.addEventListener('afterprint', xong);
     setTimeout(function () { window.print(); }, 200);
   }
@@ -1678,7 +1739,7 @@
     return { pv: pv, ds: ds, T: T, tinh: Object.keys(tinh).sort(function (a, b) { return a.localeCompare(b, 'vi'); }).map(function (k) { return tinh[k]; }), sales: dsS, cot: cot, ngX: ngX, k3: k3,
       loc: [NPP.nv ? 'Sales: ' + NPP.nv : '', NPP.tinh ? 'Tỉnh: ' + NPP.tinh : '', NPP.npp ? 'NPP: ' + NPP.npp : ''].filter(String).join(' · ') || 'toàn miền Trung' };
   }
-  function nppLDVe(D) {
+  function nppLDVe(D, bw) {
     var W = 1240, H = 1754, M = 70, CW = W - 2 * M, SER = '"Times New Roman",Times,"Noto Serif",serif', trang = [], c, g, y, DAY = H - M - 46;
     function f(px, dam, ng) { g.font = (ng ? 'italic ' : '') + (dam ? 'bold ' : '') + px + 'px ' + SER; }
     function cat(txt, rong) { var tu = String(txt || '').split(/\s+/), o = [], cur = ''; tu.forEach(function (t) { var thu = cur ? cur + ' ' + t : t; if (g.measureText(thu).width <= rong || !cur) cur = thu; else { o.push(cur); cur = t; } }); if (cur) o.push(cur); return o; }
@@ -1752,7 +1813,7 @@
       dn.forEach(function (d) {
         var q = d.q, b = q.buoc;
         chu(nppTen(q.ten), xx, 17, true, '#1558C0'); y += 8;
-        var sw = (w3 - 15) / 6; for (var i = 0; i < 6; i++) { g.fillStyle = b != null && i < b ? TD_MAU[b] : '#D3CFC8'; g.fillRect(xx + i * (sw + 3), y, sw, 13); }
+        var sw = (w3 - 15) / 6; for (var i = 0; i < 6; i++) tdVeO(g, xx + i * (sw + 3), bw ? y - 3 : y, sw, bw ? 19 : 13, i, b, bw);
         y += 32;
         if (b == null) chu('Chưa cập nhật bước', xx, 16, false, '#5F6368');
         else { chu(TD_TEN[b], xx, 16, false, '#1E2230'); f(16, true); g.fillStyle = TD_MAUCHU[b]; var pp = tdPT(b) + '%'; g.fillText(pp, xx + w3 - g.measureText(pp).width, y); }
@@ -1775,9 +1836,19 @@
     NPP.ld = { D: D, tr: tr };
     var l = document.getElementById('nppPDF');
     if (!l) { l = document.createElement('div'); l.id = 'nppPDF'; document.body.appendChild(l); }
-    l.innerHTML = '<div class="tb"><button style="background:#D7232E;color:#fff" onclick="nppInPDF()">🖨 In / Lưu PDF</button><button id="nppNutZalo" style="background:#0068FF;color:#fff" onclick="nppLDZalo()">📤 Gửi Zalo</button><button style="background:#fff;color:#1E2230" onclick="nppDongPDF()">Đóng</button><span>PDF Leadership · ' + nppEsc(LD_PV[pv]) + ' · ' + D.ds.length + ' dự án · ' + tr.length + ' trang</span><div id="nppZaloTB" style="flex-basis:100%;display:none;background:#fff;color:#1E2230;border-radius:10px;padding:8px 12px;font-size:13.5px"></div></div>' +
+    l.innerHTML = '<div class="tb"><button style="background:#D7232E;color:#fff" onclick="nppLDIn()" title="In ra máy in: thanh tiến độ đen trắng, rõ bước">🖨 In (đen trắng)</button><button style="background:#1558C0;color:#fff" onclick="nppInPDF()" title="Giữ màu – chọn Lưu dưới dạng PDF">💾 Lưu PDF (màu)</button><button id="nppNutZalo" style="background:#0068FF;color:#fff" onclick="nppLDZalo()">📤 Gửi Zalo</button><button style="background:#fff;color:#1E2230" onclick="nppDongPDF()">Đóng</button><span>PDF Leadership · ' + nppEsc(LD_PV[pv]) + ' · ' + D.ds.length + ' dự án · ' + tr.length + ' trang</span><div id="nppZaloTB" style="flex-basis:100%;display:none;background:#fff;color:#1E2230;border-radius:10px;padding:8px 12px;font-size:13.5px"></div></div>' +
       '<div id="nppTrang" style="padding:0;background:transparent;box-shadow:none">' + tr.map(function (cv) { return '<img src="' + cv.toDataURL('image/jpeg', 0.9) + '" style="width:100%;display:block;margin:0 auto 12px;box-shadow:0 1px 6px rgba(0,0,0,.25);break-after:page;page-break-after:always">'; }).join('') + '</div>';
     l.style.display = 'block'; l.scrollTop = 0; document.documentElement.style.overflow = 'hidden';
+  }
+  /** In PDF Leadership: tạm đổi các trang sang bản đen trắng (bước đã làm đen + ▶, chưa làm viền đứt), in xong trả lại bản màu (Zalo vẫn màu). */
+  function nppLDIn() {
+    var L = NPP.ld, im = Array.prototype.slice.call(document.querySelectorAll('#nppTrang img')), tr = L ? nppLDVe(L.D, true) : [], mau = [];
+    if (tr.length && tr.length === im.length) {
+      im.forEach(function (m, i) { mau.push(m.src); m.src = tr[i].toDataURL('image/jpeg', 0.92); });
+      var tra = function () { window.removeEventListener('afterprint', tra); im.forEach(function (m, i) { m.src = mau[i]; }); };
+      window.addEventListener('afterprint', tra);
+    }
+    nppInPDF(true);
   }
   function nppLDZalo() {
     var L = NPP.ld; if (!L) return;
@@ -2910,7 +2981,7 @@
     goi('guiBaoCao', S.token, d).then(function (kq) {
       thongBao((kq.doiTac ? 'Đã lưu báo cáo đối tác (sheet riêng). ' : 'Đã lưu báo cáo. ') + 'Hôm nay ' + kq.soDiem + '/' + S.dl.kpi + ' điểm.' + (kq.moi ? ' Đã thêm điểm mới.' : '') +
         (/^Lệch/.test(kq.canhBao) ? ' ⚠ ' + kq.canhBao + ' so tọa độ chuẩn.' : '') + (kq.canhBaoGio ? ' ⚠ ' + kq.canhBaoGio + '.' : '') +
-        ((kq.nppTuDong || []).length ? ' Đã gán NPP: ' + kq.nppTuDong.map(function (x) { return x.ten + (x.buoc === 6 ? ' (B6 Cung ứng)' : ' (đăng ký)'); }).join(', ') + '.' : ''), /^Lệch/.test(kq.canhBao) || !!kq.canhBaoGio);
+        ((kq.nppTuDong || []).length ? ' Đã gán NPP: ' + kq.nppTuDong.map(function (x) { return x.ten + (x.buoc === 6 ? (x.cho ? ' (B6 Cung ứng – chờ quản lý duyệt)' : ' (B6 Cung ứng)') : ' (đăng ký)'); }).join(', ') + '.' : ''), /^Lệch/.test(kq.canhBao) || !!kq.canhBaoGio);
       luu(khoaNhap(), '');
       return goi('taiLai', S.token).then(capNhat);
     }).then(function () {
